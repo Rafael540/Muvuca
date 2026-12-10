@@ -1,0 +1,45 @@
+# Depencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# Env files
+
+*.local
+.env*.local
+.env.example
+.env*
+
+# Tool/agent directories
+.agents/
+.code-review-graph/
+.codex/
+.cursos/
+.gemini/
+.impecable/
+.playwright-mcp/
+.superpowers/
+.vercel/
+.workstrees/
+does/superpowers/
+docs/relatorios/
+graphify out/
+
+# Informal does(not meant for repo)
+skills-lock.json
+.code-review-graphignore
+.cursorrules
+.graphifyignore
+.mcp.json
+
+# Test/build output
+coverage
+playwright-report/
+test-results/
+test-output*.txt
+test-debug.*
+build-output.txt
+full-test-output.txt
