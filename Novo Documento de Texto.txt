@@ -1,0 +1,57 @@
+Leia integralmente a documentação do existente do Muvuca antes de fazer qualquer alteração
+
+Considere principalmente:
+
+README.md
+PRD.md
+ARCHITECTURE.md
+DESIGN.md
+CASOS_DE_USO.md
+diagrama Mermaid
+Claude.md
+AGENTES.md, caso exista
+Não implemente código nesta etapa.
+
+Análise o projeto como um Principal Software Enginer.
+
+Identifique:
+
+dependências entre funcionalidades;
+inconsistências entre documento;
+requisitos ambíguos;
+decisões arquiteturais ainda ausentes;
+riscos técnicos;
+riscos de segurança
+possíveis gargalos;
+divida técnica que pode surgir das decisões atuais;
+ordem correta da implementação;
+relação entre casos de uso e componentes técnicos;
+Mapeie os casos de usos para:
+
+módulos;
+páginas;
+componentes;
+serviços;
+banco de dados;
+migrations;
+políticas RLS;
+validações;
+testes;
+Depois crie:
+
+dosc/IMPLEMENTATION_PLAN.md
+
+O plano deve dividir o desenvolvimento em etapas incrementais.
+
+Para cada etapa documente:
+
+objetivos;
+casos de uso relacionados;
+dependências;
+módulos envolvidos;
+alterações no banco;
+requisistos de segurança;
+critérios de aceite;
+testes necessários;
+condições objetiva para considerar a etapa concluída
+Não modifique nenhum outro arquivo

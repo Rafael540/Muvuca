@@ -1,0 +1,21 @@
+.agents/
+.claude/
+.code-review-graph/
+.codex/
+.cursor/
+.gemini/
+.antigravity/
+.git/
+.github/
+.impecable/
+.next/
+.playwright mcp/
+.vercel/
+.worktrees/
+.superpowers/
+docs/superpowers/
+graphify-out/
+node_modules/
+dist/
+*.generated,py
+.graphifyignore

@@ -26,7 +26,6 @@ tsconfig.tsbuildinfo
 .workstrees/
 does/superpowers/
 docs/relatorios/
-graphify out/
 
 # Informal does(not meant for repo)
 skills-lock.json
@@ -43,3 +42,10 @@ test-output*.txt
 test-debug.*
 build-output.txt
 full-test-output.txt
+
+# Graphify
+.opencode/
+graphify-out/manifest.json
+graphify-out/cost.json
+graphify-out/cache/
+graphify-out/20*/

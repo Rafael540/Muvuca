@@ -25,7 +25,7 @@ Pessoas individuais que colecionam referências digitais, principalmente criador
 
 - Colaboração, equipes, compartilhamento público e permissões entre usuários.
 - Editor de documentos, anexos, web clipper/extensão e sincronização bidirecional com navegador.
-- Captura automática de screenshots, scraping, resumo por IA ou prévia remota de URL.
+- Captura automática de screenshots, scraping, resumo por IA, prévia remota de URL, favicon/thumbnail manual e nota curta separada.
 - App nativo, notificações, pagamentos e API pública.
 
 ## Requisitos funcionais
@@ -33,16 +33,18 @@ Pessoas individuais que colecionam referências digitais, principalmente criador
 ### Itens
 
 - Um item é `link` ou `prompt`.
-- Link tem URL obrigatória HTTPS/HTTP válida e título; descrição, favicon/thumbnail manual e nota curta são opcionais.
-- Prompt tem título e conteúdo obrigatório; URL é proibida nessa modalidade.
+- Link tem URL obrigatória HTTPS/HTTP válida e título obrigatório; descrição é opcional, e o card visual utiliza monograma/domínio como fallback.
+- Prompt tem título obrigatório e conteúdo obrigatório de até 50.000 caracteres (para proteção de desempenho e FTS); URL é proibida nessa modalidade.
 - Itens podem ter várias tags, ser favoritados, arquivados e ordenados por recente, título ou atualização.
+- Itens arquivados não aparecem na galeria principal, na busca padrão nem nos contadores ativos de tags, ficando acessíveis no filtro/visão de Arquivados.
 
 ### Tags e rollup
 
 - Uma tag pertence a uma única pessoa e tem, no máximo, um pai.
 - A árvore suporta profundidade máxima de 5 no MVP para preservar a encontrabilidade.
 - Ao abrir uma tag, o rollup mostra itens da tag e de todos os descendentes; filtros podem restringir à tag exata.
-- Não é permitido criar ciclos, apontar para tag de outra pessoa nem ultrapassar profundidade.
+- Não é permitido criar ciclos, apontar para tag de outra pessoa nem ultrapassar a profundidade máxima de 5; mover uma tag valida que a subárvore inteira permanece sem ciclos e dentro da profundidade máxima 5.
+- Excluir uma tag pai remove sua subárvore de tags mediante confirmação explícita, preservando os itens (apenas desassociando-os das tags removidas).
 - Uma tag possui nome, cor em lista permitida e descrição opcional.
 
 ### Importação
@@ -50,13 +52,15 @@ Pessoas individuais que colecionam referências digitais, principalmente criador
 - Aceitar somente arquivo HTML de favoritos exportado pelo navegador, limite de 5 MB e processamento no servidor.
 - Analisar sem renderizar HTML: ignorar scripts, atributos não necessários e URLs inválidas.
 - Criar uma sessão de importação, prévia e confirmação explícita antes de gravar.
-- Pastas se tornam tags; favoritos se tornam links associados à tag-pasta. Duplicatas de URL são exibidas para decisão do usuário; padrão é pular.
+- Pastas se tornam tags; favoritos se tornam links associados à tag-pasta. Pastas em profundidade superior a 5 são achatadas no nível 5, com aviso na prévia.
+- Duplicatas usam normalização canônica de URL e são exibidas na prévia para decisão do usuário, com opção de pular (padrão) ou associar as novas tags ao item existente.
 - A importação é transacional por lote: falha não deixa uma árvore parcialmente criada.
 
 ### Busca e experiência
 
 - Busca por título, descrição, domínio, conteúdo de prompt e nome de tag, com debounce de 150–250 ms.
 - Resultados sempre ficam dentro da identidade autenticada; busca é case/accent-insensitive e paginada.
+- A galeria principal, a busca padrão e os contadores ativos de tags exibem apenas itens não arquivados; itens arquivados ficam acessíveis pelo filtro/visão de Arquivados.
 - Galeria responsiva de cards, com navegação lateral de tags no desktop e drawer no mobile.
 - Estados explícitos: vazio instrutivo, skeleton de carregamento, erro recuperável e confirmação de sucesso acessível.
 
