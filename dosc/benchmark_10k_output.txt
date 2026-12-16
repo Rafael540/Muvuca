@@ -1,0 +1,176 @@
+BEGIN
+SET
+              set_config              
+--------------------------------------
+ 99999999-9999-4999-8999-999999999999
+(1 row)
+
+=== EXPLAIN 1: busca textual (acento-insensitive) ===
+                                                    QUERY PLAN                                                     
+-------------------------------------------------------------------------------------------------------------------
+ Function Scan on search_items  (cost=0.25..10.25 rows=1000 width=241) (actual time=30.582..30.583 rows=1 loops=1)
+   Buffers: shared hit=2554
+ Planning:
+   Buffers: shared hit=20
+ Planning Time: 0.199 ms
+ Execution Time: 30.619 ms
+(6 rows)
+
+=== EXPLAIN 2: busca por dominio ===
+                                                     QUERY PLAN                                                     
+--------------------------------------------------------------------------------------------------------------------
+ Function Scan on search_items  (cost=0.25..10.25 rows=1000 width=241) (actual time=16.734..16.736 rows=20 loops=1)
+   Buffers: shared hit=1056
+ Planning Time: 0.053 ms
+ Execution Time: 16.765 ms
+(4 rows)
+
+=== EXPLAIN 3: busca por nome de tag (combinada com filtro de tag) ===
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Function Scan on search_items  (cost=5.78..15.78 rows=1000 width=241) (actual time=10.340..10.342 rows=1 loops=1)
+   Buffers: shared hit=807
+   InitPlan 1 (returns $0)
+     ->  Limit  (cost=0.00..5.53 rows=1 width=16) (actual time=0.024..0.024 rows=1 loops=1)
+           Buffers: shared hit=3
+           ->  Seq Scan on tags  (cost=0.00..5.53 rows=1 width=16) (actual time=0.023..0.023 rows=1 loops=1)
+                 Filter: ((name = 'Especial ├Ünico'::text) AND (owner_id = (NULLIF(current_setting('request.jwt.claim.sub'::text, true), ''::text))::uuid))
+                 Rows Removed by Filter: 100
+                 Buffers: shared hit=3
+ Planning Time: 0.203 ms
+ Execution Time: 10.372 ms
+(11 rows)
+
+=== EXPLAIN 4: filtros combinados + paginacao por cursor ===
+                                                    QUERY PLAN                                                    
+------------------------------------------------------------------------------------------------------------------
+ Function Scan on search_items  (cost=0.25..10.25 rows=1000 width=241) (actual time=9.768..9.770 rows=20 loops=1)
+   Buffers: shared hit=662
+ Planning Time: 0.058 ms
+ Execution Time: 9.799 ms
+(4 rows)
+
+RESET
+=== PLANO INTERNO 1a: FTS (GIN em search_document) ===
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=24.19..91.77 rows=20 width=16) (actual time=0.082..0.083 rows=1 loops=1)
+   Buffers: shared hit=11
+   ->  Bitmap Heap Scan on items i  (cost=24.19..108.67 rows=25 width=16) (actual time=0.082..0.082 rows=1 loops=1)
+         Recheck Cond: (search_document @@ '''sintetico'' & ''7777'''::tsquery)
+         Filter: (owner_id = '99999999-9999-4999-8999-999999999999'::uuid)
+         Heap Blocks: exact=1
+         Buffers: shared hit=11
+         ->  Bitmap Index Scan on items_search_document_gin_idx  (cost=0.00..24.19 rows=25 width=0) (actual time=0.078..0.078 rows=1 loops=1)
+               Index Cond: (search_document @@ '''sintetico'' & ''7777'''::tsquery)
+               Buffers: shared hit=10
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.450 ms
+ Execution Time: 0.110 ms
+(14 rows)
+
+=== PLANO INTERNO 1b: trigram em titulo ===
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=96.01..100.27 rows=1 width=16) (actual time=0.656..0.669 rows=1 loops=1)
+   Buffers: shared hit=59
+   ->  Bitmap Heap Scan on items i  (cost=96.01..100.27 rows=1 width=16) (actual time=0.655..0.668 rows=1 loops=1)
+         Recheck Cond: (immutable_unaccent(title) ~~* '%sintetico 7777%'::text)
+         Rows Removed by Index Recheck: 10
+         Filter: (owner_id = '99999999-9999-4999-8999-999999999999'::uuid)
+         Heap Blocks: exact=3
+         Buffers: shared hit=59
+         ->  Bitmap Index Scan on items_title_trgm_idx  (cost=0.00..96.01 rows=1 width=0) (actual time=0.568..0.568 rows=11 loops=1)
+               Index Cond: (immutable_unaccent(title) ~~* '%sintetico 7777%'::text)
+               Buffers: shared hit=56
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.410 ms
+ Execution Time: 0.760 ms
+(15 rows)
+
+=== PLANO INTERNO 2: trigram em dominio ===
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=80.24..146.37 rows=20 width=16) (actual time=0.822..0.850 rows=20 loops=1)
+   Buffers: shared hit=106
+   ->  Bitmap Heap Scan on items i  (cost=80.24..182.75 rows=31 width=16) (actual time=0.822..0.848 rows=20 loops=1)
+         Recheck Cond: (domain ~~* '%site42.example.com%'::text)
+         Filter: (owner_id = '99999999-9999-4999-8999-999999999999'::uuid)
+         Heap Blocks: exact=20
+         Buffers: shared hit=106
+         ->  Bitmap Index Scan on items_domain_trgm_idx  (cost=0.00..80.23 rows=31 width=0) (actual time=0.813..0.813 rows=50 loops=1)
+               Index Cond: (domain ~~* '%site42.example.com%'::text)
+               Buffers: shared hit=86
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.434 ms
+ Execution Time: 0.931 ms
+(14 rows)
+
+=== PLANO INTERNO 3: trigram em tags.name (indice forcado; 101 tags usam seq scan por custo) ===
+SET
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=56.00..60.26 rows=1 width=16) (actual time=0.065..0.066 rows=1 loops=1)
+   Buffers: shared hit=15
+   ->  Bitmap Heap Scan on tags t  (cost=56.00..60.26 rows=1 width=16) (actual time=0.064..0.065 rows=1 loops=1)
+         Recheck Cond: (immutable_unaccent(name) ~~* '%especial unico%'::text)
+         Heap Blocks: exact=1
+         Buffers: shared hit=15
+         ->  Bitmap Index Scan on tags_name_trgm_idx  (cost=0.00..56.00 rows=1 width=0) (actual time=0.028..0.028 rows=1 loops=1)
+               Index Cond: (immutable_unaccent(name) ~~* '%especial unico%'::text)
+               Buffers: shared hit=14
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.378 ms
+ Execution Time: 0.086 ms
+(13 rows)
+
+RESET
+=== PLANO INTERNO 4: ordenacao composta (updated_at) ===
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..78.03 rows=20 width=24) (actual time=0.017..0.176 rows=20 loops=1)
+   Buffers: shared hit=30
+   ->  Index Scan using items_owner_updated_idx on items i  (cost=0.29..1749.54 rows=450 width=24) (actual time=0.017..0.174 rows=20 loops=1)
+         Index Cond: (owner_id = '99999999-9999-4999-8999-999999999999'::uuid)
+         Filter: (favorite AND (kind = 'link'::item_kind))
+         Rows Removed by Filter: 403
+         Buffers: shared hit=30
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.193 ms
+ Execution Time: 0.186 ms
+(11 rows)
+
+=== INDICES DE BUSCA PRESENTES ===
+               indexname               |                                                                         indexdef                                                                          
+---------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ items_description_trgm_idx            | CREATE INDEX items_description_trgm_idx ON public.items USING gin (immutable_unaccent(description) extensions.gin_trgm_ops)
+ items_domain_trgm_idx                 | CREATE INDEX items_domain_trgm_idx ON public.items USING gin (domain extensions.gin_trgm_ops)
+ items_owner_archived_created_idx      | CREATE INDEX items_owner_archived_created_idx ON public.items USING btree (owner_id, created_at DESC, id DESC) WHERE (archived_at IS NOT NULL)
+ items_owner_archived_kind_created_idx | CREATE INDEX items_owner_archived_kind_created_idx ON public.items USING btree (owner_id, kind, created_at DESC, id DESC) WHERE (archived_at IS NOT NULL)
+ items_owner_archived_title_idx        | CREATE INDEX items_owner_archived_title_idx ON public.items USING btree (owner_id, title, id) WHERE (archived_at IS NOT NULL)
+ items_owner_archived_updated_idx      | CREATE INDEX items_owner_archived_updated_idx ON public.items USING btree (owner_id, updated_at DESC, id DESC) WHERE (archived_at IS NOT NULL)
+ items_owner_kind_created_idx          | CREATE INDEX items_owner_kind_created_idx ON public.items USING btree (owner_id, kind, created_at DESC, id DESC) WHERE (archived_at IS NULL)
+ items_prompt_content_trgm_idx         | CREATE INDEX items_prompt_content_trgm_idx ON public.items USING gin (immutable_unaccent(prompt_content) extensions.gin_trgm_ops)
+ items_search_document_gin_idx         | CREATE INDEX items_search_document_gin_idx ON public.items USING gin (search_document)
+ items_title_trgm_idx                  | CREATE INDEX items_title_trgm_idx ON public.items USING gin (immutable_unaccent(title) extensions.gin_trgm_ops)
+ tags_name_trgm_idx                    | CREATE INDEX tags_name_trgm_idx ON public.tags USING gin (immutable_unaccent(name) extensions.gin_trgm_ops)
+(11 rows)
+
+SET
+CREATE TABLE
+DO
+=== p95 (ms) por workload em 10.000 itens ===
+         workload         | samples | p95_ms | max_ms 
+--------------------------+---------+--------+--------
+ dominio                  |      30 |  21.31 |  31.79
+ filtros_combinados       |      30 |  12.24 |  13.05
+ tag_nome_com_filtro      |      30 |  14.17 |  15.65
+ texto_acento_insensitive |      30 |  14.04 |  17.20
+(4 rows)
+
+ROLLBACK

@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check exact dependency versions
+        run: node scripts/check-exact-versions.mjs
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.0
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: E2E
+        run: pnpm test:e2e
+
+      - name: Build
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-public-key
+
+      - name: Smoke security headers
+        run: pnpm smoke:headers
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod
+
+      - name: Secret scan (source)
+        run: pnpm check:secrets
+
+      - name: Secret scan (bundle)
+        run: pnpm check:bundle-secrets
+
+      - name: Check .env.example is tracked
+        run: |
+          if git check-ignore -q .env.example; then
+            echo ".env.example is ignored" >&2
+            exit 1
+          fi

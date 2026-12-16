@@ -4,7 +4,7 @@ Muvuca é uma biblioteca pessoal, visual e privada para links, páginas favorita
 
 ## Stack decidida
 
-- **Aplicação:** Next.js 16.3.3 (App Router) + React 19 + TypeScript em modo estrito.
+- **Aplicação:** Next.js 16.5.1 (App Router) + React 19 + TypeScript em modo estrito.
 - **UI:** Tailwind CSS 4.x, shadcn/ui, Lucide e Geist Sans / Geist Mono / Geist Pixel.
 - **Dados e autenticação:** Supabase (Postgres, Auth e Row Level Security).
 - **Validação:** Zod em todas as fronteiras de entrada.
@@ -12,7 +12,7 @@ Muvuca é uma biblioteca pessoal, visual e privada para links, páginas favorita
 - **Deploy:** Vercel como padrão recomendado; Netlify é alternativa compatível. Ambos recebem apenas variáveis públicas necessárias no build.
 - **Gerenciador de pacotes:** pnpm com `packageManager` fixado e lockfile versionado.
 
-As versões exatas devem ser instaladas sem `^` ou `~`, em conjunto com um lockfile. Antes de cada atualização, rode testes, auditoria de dependências e revisão de changelog. Next.js 16.3.3 é a versão LTS ativa indicada no momento desta documentação; Tailwind CSS 4 é a linha atual. Consulte sempre os advisories antes de criar uma release.
+As versões exatas devem ser instaladas sem `^` ou `~`, em conjunto com um lockfile. Antes de cada atualização, rode testes, auditoria de dependências e revisão de changelog. Next.js 16.5.1 é a versão corrigida adotada na Etapa 0 (advisories em 16.3.3 forçaram o upgrade); Tailwind CSS 4 é a linha atual. Consulte sempre os advisories antes de criar uma release.
 
 ## Pré-requisitos
 
@@ -25,7 +25,7 @@ As versões exatas devem ser instaladas sem `^` ou `~`, em conjunto com um lockf
 
 ```bash
 corepack enable
-pnpm create next-app@latest muvuca --ts --tailwind --eslint --app --src-dir --import-alias "@/*"
+pnpm create next-app@16.5.1 muvuca --ts --tailwind --eslint --app --src-dir --import-alias "@/*"
 cd muvuca
 pnpm dlx shadcn@latest init
 pnpm add @supabase/ssr @supabase/supabase-js zod lucide-react
