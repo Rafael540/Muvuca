@@ -1,5 +1,6 @@
-# Depencies
+﻿# Depencies
 node_modules/
+.pnpm-store/
 
 # Next.js build output
 .next/
@@ -7,11 +8,10 @@ out/
 tsconfig.tsbuildinfo
 
 # Env files
-
 *.local
 .env*.local
-.env.example
 .env*
+!.env.example
 
 # Tool/agent directories
 .agents/
@@ -49,3 +49,7 @@ graphify-out/manifest.json
 graphify-out/cost.json
 graphify-out/cache/
 graphify-out/20*/
+
+storybook-static/
+.playwright-storybook/
+

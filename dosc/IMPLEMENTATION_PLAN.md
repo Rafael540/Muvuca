@@ -447,3 +447,15 @@ Antes de escrever código na Etapa 0, recomenda-se confirmar rapidamente estas 4
 2. **Exclusão de Tag Pai:** Confirmar se excluir uma tag pai apaga a subárvore em cascata (mantendo itens) conforme `parent_id on delete cascade` em `ARCHITECTURE.md`, ou se promove os filhos / bloqueia enquanto houver filhos.
 3. **Pastas > 5 níveis na Importação:** Confirmar se pastas além da profundidade 5 devem ser achatadas no nível 5 (preservando os links) ou rejeitadas na prévia.
 4. **Provedor Auth inicial:** Confirmar se o MVP inicia apenas com **Magic Link** (ou Magic Link + GitHub/Google OAuth) e qual estratégia será usada para usuários A/B em CI/E2E local.
+
+---
+
+## Registro de decisão — Prompt 04 (Design System + Storybook)
+
+- **Storybook:** adotado `storybook@11.0.7` com framework `@storybook/nextjs-vite` (compatível com Next 16 + Vite) como ambiente oficial de desenvolvimento/documentação/validação visual. Addons: `@storybook/addon-docs` e `@storybook/addon-a11y` (`test: "todo"`).
+- **Foundations:** `src/app/globals.css` permanece como fonte de tokens (cores, radius, spacing, sombra, motion, tipografia). Tokens adicionados: escala `--space-*`, `--shadow-soft`, `--transition-*`.
+- **Componentes base (`src/components/ui`):** Button (variantes `default/secondary/outline/ghost/destructive`), Input, Textarea, Label, Field, Select, Badge, Card, Dialog, DropdownMenu, Tooltip, Skeleton, Spinner, Alert, Container, EmptyState.
+- **AppShell:** `UserMenu` recebeu `signOutAction` por prop e `AppShell` repassa prop; desacopla server action do componente cliente para composição/story.
+- **Acessibilidade:** foco visível global (`:focus-visible`), labels/erro por `Field` (`aria-invalid`/`aria-describedby`), Dialog com trap de foco/Escape/restore focus, Dropdown com teclado/Escape, Tooltip com `role="tooltip"`, reduced-motion preservado.
+- **Limite da etapa:** sem CRUD novo de Tags/Items; sem features novas; stories cobrem foundations e componentes estruturais/base.
+

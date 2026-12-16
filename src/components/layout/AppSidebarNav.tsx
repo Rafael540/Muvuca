@@ -1,0 +1,133 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+
+import type { SearchTag } from "@/features/search/schemas";
+
+const TagManagerDialog = dynamic(
+  () =>
+    import("@/components/tags/TagManagerDialog").then(
+      (mod) => mod.TagManagerDialog,
+    ),
+  { ssr: false },
+);
+
+const NAV_ITEMS = [
+  { href: "/", label: "Biblioteca" },
+  { href: "/favoritos", label: "Favoritos" },
+  { href: "/arquivo", label: "Arquivo" },
+  { href: "/importar", label: "Importar" },
+];
+
+type AppSidebarNavProps = {
+  tags: SearchTag[];
+  onNavigate?: () => void;
+};
+
+export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const activeTagId = pathname === "/" ? searchParams.get("tag") : null;
+  const [tagManagerOpen, setTagManagerOpen] = useState(false);
+
+  return (
+    <nav aria-label="Navegação da biblioteca" className="space-y-6">
+      <ul className="space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const isActive = pathname === item.href;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                onClick={onNavigate}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+                  isActive
+                    ? "bg-[var(--surface-muted)] font-semibold text-[var(--foreground)]"
+                    : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                <span>{item.label}</span>
+                {isActive ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-2 rounded-full bg-[var(--accent)]"
+                  />
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 px-3">
+          <p className="type-pixel-label text-[var(--muted)]">Tags</p>
+          <button
+            type="button"
+            onClick={() => setTagManagerOpen(true)}
+            className="text-xs text-[var(--muted)] underline hover:text-[var(--foreground)]"
+          >
+            Gerenciar
+          </button>
+        </div>
+        <ul className="max-h-80 space-y-1 overflow-auto pr-1">
+          <li>
+            <Link
+              href="/"
+              onClick={onNavigate}
+              aria-current={pathname === "/" && !activeTagId ? "page" : undefined}
+              className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+                pathname === "/" && !activeTagId
+                  ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
+                  : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              Todas as tags
+            </Link>
+          </li>
+          {tags.map((tag) => {
+            const isActive = activeTagId === tag.id;
+            return (
+              <li key={tag.id}>
+                <Link
+                  href={`/?tag=${encodeURIComponent(tag.id)}`}
+                  onClick={onNavigate}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+                    isActive
+                      ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
+                      : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full ${
+                      isActive ? "bg-[var(--accent)]" : "bg-[var(--border)]"
+                    }`}
+                  />
+                  <span className="truncate">{tag.name}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {tags.length === 0 ? (
+          <p className="px-3 text-xs text-[var(--muted)]">
+            Nenhuma tag ainda. Crie uma tag ou importe favoritos.
+          </p>
+        ) : null}
+      </div>
+
+      <TagManagerDialog
+        open={tagManagerOpen}
+        onClose={() => setTagManagerOpen(false)}
+        onChanged={() => router.refresh()}
+      />
+    </nav>
+  );
+}

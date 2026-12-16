@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "./**/*.tsx", "../src/**/*.stories.ts", "../src/**/*.stories.tsx", "../src/**/*.mdx"]
+}
