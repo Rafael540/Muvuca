@@ -14,7 +14,9 @@ function redirectToLogin(
   next: string,
   source?: NextResponse,
 ): NextResponse {
-  const response = NextResponse.redirect(buildLoginUrl(request.url, next));
+  const loginUrl = buildLoginUrl(request.url, next);
+  loginUrl.searchParams.set("error", "1");
+  const response = NextResponse.redirect(loginUrl);
   response.headers.set("Cache-Control", "private, no-store");
   if (source) {
     copyAuthCacheHeaders(source, response);

@@ -51,3 +51,29 @@ Status: concluída (modelo base já existia em migrations 0001-0003/0005-0006; a
 ### Validação
 - `pnpm test` (Vitest) passou.
 - `supabase test db` não executado neste ambiente (Docker/Supabase CLI local indisponível no PATH/daemon).
+
+## Etapa 3 — Autenticação, autorização e RLS
+
+Status: concluída (base já existia; reforço de tratamento de sessão expirada/erro de callback).
+
+### Escopo aplicado
+- Supabase Auth (magic link/OTP) com callback PKCE (`exchangeCodeForSession`) em `src/app/auth/callback/route.ts`.
+- Sessão SSR segura via `@supabase/ssr` (`src/lib/supabase/{server,middleware,route,client}.ts`), cookies `httpOnly`, `SameSite=Lax`, `Secure` em produção, `path=/`.
+- Proteção de rotas no servidor: `src/proxy.ts` (refresh de sessão + redirect para `/login?next=...` quando não autenticado) e `requireUser()` em layout privado (`src/app/(app)/layout.tsx`).
+- Login (`/login` + Server Action `signInAction`) com validação Zod, redirect seguro (`next`), sem enumeração de contas; logout (`signOutAction`) com `signOut()` + redirect.
+- Tratamento de sessão/link inválido/expirado: callback falho redireciona para `/login?...&error=1` com mensagem genérica.
+- RLS deny-by-default em todas as tabelas privadas (`tags`, `items`, `item_tags`, `user_preferences`, `import_sessions`, `rate_limit_events`): `ENABLE`+`FORCE RLS`, policies apenas `authenticated` com `owner_id = auth.uid()`; `item_tags` valida ownership de item e tag.
+
+### Revisão de segurança (resumo)
+- Autorização no servidor (proxy/layout/actions/handlers), nunca só no frontend.
+- `getUser()` usado para validar sessão; sem confiança em payload de cliente para `owner_id`.
+- Redirects internos validados (`safeRedirect`) contra open redirect.
+- Sem `service_role` no client; segredos não expostos em `NEXT_PUBLIC_*`.
+- Logs estruturados sem tokens/cookies/URLs completas/payloads sensíveis.
+
+### Validação
+- `pnpm test` ✅ (inclui callback/redirect/auth guard).
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm build` ✅
+- Testes pgTAP de RLS/ownership existem (`items_rls_test.sql`, `tags_triggers_test.sql`, `preferences_rls_test.sql`, etc.); execução DB local não feita neste ambiente (sem Docker).

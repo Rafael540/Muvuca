@@ -34,7 +34,7 @@ describe("GET /auth/callback", () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?next=%2Fimportar",
+      "http://localhost:3000/login?next=%2Fimportar&error=1",
     );
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe("GET /auth/callback", () => {
     const response = await GET(request);
 
     expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/login?next=%2Fimportar",
+      "http://localhost:3000/login?next=%2Fimportar&error=1",
     );
   });
 
