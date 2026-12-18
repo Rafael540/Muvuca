@@ -1,6 +1,17 @@
 import type { Preview } from "@storybook/nextjs-vite";
+import { Geist, Geist_Mono } from "next/font/google";
 
 import "../src/app/globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
 
 const preview: Preview = {
   parameters: {
@@ -42,6 +53,7 @@ const preview: Preview = {
       if (typeof document !== "undefined") {
         document.documentElement.dataset.theme = theme;
         document.documentElement.lang = "pt-BR";
+        document.body.classList.add(geistSans.variable, geistMono.variable);
         document.body.style.background = "var(--background)";
         document.body.style.color = "var(--foreground)";
       }
