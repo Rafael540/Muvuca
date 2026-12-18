@@ -45,30 +45,20 @@ function mapWriteError(error: { code?: string; message?: string }): ItemActionRe
       message: "Esse link já existe na sua biblioteca.",
     };
   }
+  if (code === "P0002" || message.includes("item_not_found")) {
+    return { status: "error", code: "not_found", message: "Item não encontrado." };
+  }
+  if (code === "42501" || message.includes("authentication_required")) {
+    return { status: "error", code: "unauthorized", message: "Sessão expirada. Entre novamente." };
+  }
+  if (code === "22023" && message.includes("too_many_tags")) {
+    return { status: "error", code: "invalid_input", message: "Muitas tags selecionadas." };
+  }
   return {
     status: "error",
     code: "save_failed",
     message: "Não foi possível salvar agora. Tente novamente.",
   };
-}
-
-async function syncItemTags(
-  supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>,
-  itemId: string,
-  tagIds: string[],
-) {
-  const { error: delError } = await supabase
-    .from("item_tags")
-    .delete()
-    .eq("item_id", itemId);
-  if (delError) throw delError;
-
-  const unique = Array.from(new Set(tagIds));
-  if (unique.length === 0) return;
-
-  const rows = unique.map((tagId) => ({ item_id: itemId, tag_id: tagId }));
-  const { error: insError } = await supabase.from("item_tags").insert(rows);
-  if (insError) throw insError;
 }
 
 export async function createItemAction(
@@ -92,38 +82,35 @@ export async function createItemAction(
   const payload =
     data.kind === "link"
       ? {
-          kind: "link" as const,
-          title: data.title,
-          description: normalizeOptionalText(data.description),
-          url: data.url,
-          prompt_content: null,
+          p_kind: "link",
+          p_title: data.title,
+          p_description: normalizeOptionalText(data.description),
+          p_url: data.url,
+          p_prompt_content: null,
         }
       : {
-          kind: "prompt" as const,
-          title: data.title,
-          description: normalizeOptionalText(data.description),
-          prompt_content: data.promptContent,
-          url: null,
+          p_kind: "prompt",
+          p_title: data.title,
+          p_description: normalizeOptionalText(data.description),
+          p_url: null,
+          p_prompt_content: data.promptContent,
         };
 
   try {
     const supabase = await createServerSupabaseClient();
-    const { data: row, error } = await supabase
-      .from("items")
-      .insert(payload as never)
-      .select("id")
-      .single();
+    const { data: itemId, error } = await supabase.rpc("create_item_with_tags", {
+      ...payload,
+      p_tag_ids: data.tagIds ?? [],
+    } as never);
 
-    if (error || !row) {
+    if (error || !itemId) {
       logEvent({ action: "items.create", outcome: "error", errorCode: error?.code ?? "insert_failed" });
       return mapWriteError({ code: error?.code, message: error?.message });
     }
 
-    await syncItemTags(supabase, row.id, data.tagIds ?? []);
-
     logEvent({ action: "items.create", outcome: "success" });
     revalidateLibrary();
-    return { status: "success", id: row.id };
+    return { status: "success", id: String(itemId) };
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? String((error as { code?: string }).code) : "unknown";
     logEvent({ action: "items.create", outcome: "error", errorCode: code });
@@ -148,42 +135,36 @@ export async function updateItemAction(
   const payload =
     data.kind === "link"
       ? {
-          kind: "link" as const,
-          title: data.title,
-          description: normalizeOptionalText(data.description),
-          url: data.url,
-          prompt_content: null,
+          p_kind: "link",
+          p_title: data.title,
+          p_description: normalizeOptionalText(data.description),
+          p_url: data.url,
+          p_prompt_content: null,
         }
       : {
-          kind: "prompt" as const,
-          title: data.title,
-          description: normalizeOptionalText(data.description),
-          prompt_content: data.promptContent,
-          url: null,
+          p_kind: "prompt",
+          p_title: data.title,
+          p_description: normalizeOptionalText(data.description),
+          p_url: null,
+          p_prompt_content: data.promptContent,
         };
 
   try {
     const supabase = await createServerSupabaseClient();
-    const { data: row, error } = await supabase
-      .from("items")
-      .update(payload as never)
-      .eq("id", data.id)
-      .select("id")
-      .maybeSingle();
+    const { data: itemId, error } = await supabase.rpc("update_item_with_tags", {
+      p_id: data.id,
+      ...payload,
+      p_tag_ids: data.tagIds ?? [],
+    } as never);
 
-    if (error) {
-      logEvent({ action: "items.update", outcome: "error", errorCode: error.code ?? "update_failed" });
-      return mapWriteError({ code: error.code, message: error.message });
+    if (error || !itemId) {
+      logEvent({ action: "items.update", outcome: "error", errorCode: error?.code ?? "update_failed" });
+      return mapWriteError({ code: error?.code, message: error?.message });
     }
-    if (!row) {
-      return { status: "error", code: "not_found", message: "Item não encontrado." };
-    }
-
-    await syncItemTags(supabase, data.id, data.tagIds ?? []);
 
     logEvent({ action: "items.update", outcome: "success" });
     revalidateLibrary();
-    return { status: "success", id: row.id };
+    return { status: "success", id: String(itemId) };
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? String((error as { code?: string }).code) : "unknown";
     logEvent({ action: "items.update", outcome: "error", errorCode: code });

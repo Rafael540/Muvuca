@@ -520,6 +520,24 @@ export function SearchCommand({
               </button>
             </div>
           ) : null}
+
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-[var(--muted)]">Tags</p>
+            {selectedItem.tags.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">Sem tags.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedItem.tags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="rounded-[var(--radius-full)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--foreground)]"
+                  >
+                    #{tag.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       ) : null}
 
