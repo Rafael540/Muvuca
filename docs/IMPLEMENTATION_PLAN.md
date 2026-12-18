@@ -77,3 +77,27 @@ Status: concluída (base já existia; reforço de tratamento de sessão expirada
 - `pnpm typecheck` ✅
 - `pnpm build` ✅
 - Testes pgTAP de RLS/ownership existem (`items_rls_test.sql`, `tags_triggers_test.sql`, `preferences_rls_test.sql`, etc.); execução DB local não feita neste ambiente (sem Docker).
+
+## Etapa 4 — Fundação do Design System e Storybook
+
+Status: concluída (base visual/estrutural já existia; reforço de documentação de foundations no Storybook).
+
+### Escopo aplicado
+- Tokens/foundations em `src/app/globals.css` (cores, tipografia Geist, spacing, radius, sombra, motion, focus ring) alinhados ao `DESIGN.md`.
+- Componentes base reutilizáveis em `src/components/ui/*` com stories: Button, Input, Textarea, Select, Dialog, DropdownMenu, Tooltip, Card, Badge, Alert, Container, EmptyState, Skeleton, Spinner, Field/Label.
+- Estrutura de app shell em `src/components/layout/*` (AppShell, Sidebar nav, Mobile menu, Shell search) com stories.
+- Storybook (`@storybook/nextjs-vite`) com addons docs/a11y/mcp, preview com `globals.css`, tema claro/escuro e fontes Geist.
+- Foundations documentadas no Storybook (`Foundations/Tokens`), incluindo cores, tipografia, spacing/radius/sombra e foco/motion/interação.
+
+### Decisões técnicas registradas
+- Não criado Design System paralelo nem componentes de CRUD de Tags/Items nesta etapa.
+- Reuso/composição de componentes existentes priorizado; sem API nova sem necessidade.
+- Storybook MCP configurado (addon + `.mcp.json` local); validação prática feita por inspeção de componentes/stories + build Storybook neste ambiente (servidor MCP/Storybook não estava em execução).
+
+### Validação
+- `pnpm lint` ✅
+- `pnpm typecheck` ✅
+- `pnpm test` ✅
+- `pnpm build` ✅
+- `pnpm build-storybook` ✅
+- `test:stories`/a11y runtime não executados (requer Storybook em execução).

@@ -1,4 +1,7 @@
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+﻿import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+import { Button } from "./button";
+import { Input } from "./input";
 
 const colors = [
   ["--background", "Fundo"],
@@ -83,6 +86,24 @@ function Foundations() {
             <div className="size-16 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow-soft)]" />
             <p className="type-meta text-[var(--muted)]">shadow</p>
           </div>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <p className="type-pixel-label text-[var(--muted)]">Foco / motion / interação</p>
+        <div className="space-y-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button>Primário</Button>
+            <Button variant="secondary">Secundário</Button>
+            <Button disabled>Disabled</Button>
+          </div>
+          <div className="max-w-sm">
+            <label htmlFor="focus-demo" className="mb-2 block text-sm font-medium">Input (focus visível)</label>
+            <Input id="focus-demo" placeholder="Tab para focar" />
+          </div>
+          <p className="text-sm text-[var(--muted)]">
+            Tokens: <span className="type-meta">--transition-fast</span>, <span className="type-meta">--transition-base</span>, <span className="type-meta">--focus-ring</span>. Motion respeita <span className="type-meta">prefers-reduced-motion</span>.
+          </p>
         </div>
       </section>
     </div>
