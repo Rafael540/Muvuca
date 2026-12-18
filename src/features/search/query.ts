@@ -101,6 +101,9 @@ export function buildSearchRpcArgs(
 const tagSchema = z.object({
   id: z.string(),
   name: z.string(),
+  color: z.string().optional(),
+  parent_id: z.string().nullable().optional(),
+  depth: z.number().int().optional(),
 });
 
 const rpcRowSchema = z.object({
@@ -205,12 +208,15 @@ export async function fetchTagOptions(
 ): Promise<SearchTag[]> {
   const { data, error } = await supabase
     .from("tags")
-    .select("id, name")
+    .select("id, name, color, parent_id, depth")
+    .order("depth", { ascending: true })
     .order("name", { ascending: true })
     .limit(200);
 
   if (error) throw new Error(error.message || "tag_options_failed");
 
   const parsed = z.array(tagSchema).safeParse(data ?? []);
-  return parsed.success ? parsed.data : [];
+  if (!parsed.success) return [];
+  // Stable tree-ish order for UI (depth then name keeps siblings grouped by level; good enough for sidebar).
+  return parsed.data;
 }

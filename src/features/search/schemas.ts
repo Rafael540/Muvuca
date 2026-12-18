@@ -14,6 +14,9 @@ export type SearchKind = z.infer<typeof searchKindSchema>;
 export type SearchTag = {
   id: string;
   name: string;
+  color?: string;
+  parent_id?: string | null;
+  depth?: number;
 };
 
 export type SearchItem = {

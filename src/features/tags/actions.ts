@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 
@@ -25,6 +25,7 @@ export type TagActionResult =
         | "duplicate_name"
         | "depth_exceeded"
         | "cycle"
+        | "self_parent"
         | "save_failed";
       message: string;
     };
@@ -42,6 +43,9 @@ function mapTagError(error: { code?: string; message?: string }): TagActionResul
   if (code === "23505" || msg.includes("tags_owner_parent_name_key")) {
     return { status: "error", code: "duplicate_name", message: "Já existe uma tag com esse nome nesse nível." };
   }
+  if (code === "23514" && msg.includes("tags_parent_not_self_check")) {
+    return { status: "error", code: "self_parent", message: "A tag não pode ser pai dela mesma." };
+  }
   if (msg.includes("tag_depth_exceeded")) {
     return { status: "error", code: "depth_exceeded", message: "A hierarquia de tags permite no máximo 5 níveis." };
   }
@@ -49,7 +53,13 @@ function mapTagError(error: { code?: string; message?: string }): TagActionResul
     return { status: "error", code: "cycle", message: "Não é possível mover uma tag para dentro da própria subárvore." };
   }
   if (msg.includes("parent_forbidden")) {
-    return { status: "error", code: "save_failed", message: "Tag pai inválida." };
+    return { status: "error", code: "save_failed", message: "Tag pai inválida ou não encontrada." };
+  }
+  if (msg.includes("owner_forbidden") || msg.includes("owner_immutable")) {
+    return { status: "error", code: "not_found", message: "Tag não encontrada." };
+  }
+  if (msg.includes("autenticacao_required")) {
+    return { status: "error", code: "unauthorized", message: "Sessão expirada. Entre novamente." };
   }
   return { status: "error", code: "save_failed", message: "Não foi possível salvar a tag. Tente novamente." };
 }
@@ -57,7 +67,8 @@ function mapTagError(error: { code?: string; message?: string }): TagActionResul
 export async function createTagAction(input: CreateTagInput): Promise<TagActionResult> {
   const parsed = createTagSchema.safeParse(input);
   if (!parsed.success) {
-    return { status: "error", code: "invalid_input", message: "Revise os campos da tag." };
+    const first = parsed.error.issues[0]?.message;
+    return { status: "error", code: "invalid_input", message: first ?? "Revise os campos da tag." };
   }
   const user = await getUserOrNull();
   if (!user) return { status: "error", code: "unauthorized", message: "Sessão expirada. Entre novamente." };
@@ -91,7 +102,10 @@ export async function createTagAction(input: CreateTagInput): Promise<TagActionR
 export async function updateTagAction(input: UpdateTagInput): Promise<TagActionResult> {
   const parsed = updateTagSchema.safeParse(input);
   if (!parsed.success) {
-    return { status: "error", code: "invalid_input", message: "Revise os campos da tag." };
+    const self = parsed.error.issues.find((i) => i.path.join(".") === "parentId");
+    if (self) return { status: "error", code: "self_parent", message: "A tag não pode ser pai dela mesma." };
+    const first = parsed.error.issues[0]?.message;
+    return { status: "error", code: "invalid_input", message: first ?? "Revise os campos da tag." };
   }
   const user = await getUserOrNull();
   if (!user) return { status: "error", code: "unauthorized", message: "Sessão expirada. Entre novamente." };
@@ -132,6 +146,8 @@ export async function deleteTagAction(input: { id: string }): Promise<TagActionR
 
   try {
     const supabase = await createServerSupabaseClient();
+    // Deleting a parent tag cascades to child tags (FK on parent_id) and item_tags.
+    // Items are preserved; only associations are removed.
     const { error, count } = await supabase
       .from("tags")
       .delete({ count: "exact" })
@@ -169,6 +185,7 @@ export async function listTagsAction(): Promise<
     const { data, error } = await supabase
       .from("tags")
       .select("id, name, color, description, parent_id, depth")
+      .order("depth", { ascending: true })
       .order("name", { ascending: true })
       .limit(500);
     if (error) return { status: "error", message: "Não foi possível carregar tags." };

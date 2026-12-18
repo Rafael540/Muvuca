@@ -92,6 +92,16 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
           </li>
           {tags.map((tag) => {
             const isActive = activeTagId === tag.id;
+            const depth = typeof tag.depth === "number" ? Math.min(Math.max(tag.depth, 0), 4) : 0;
+            const colorDot: Record<string, string> = {
+              slate: "bg-slate-400",
+              indigo: "bg-indigo-400",
+              teal: "bg-teal-400",
+              amber: "bg-amber-400",
+              rose: "bg-rose-400",
+              violet: "bg-violet-400",
+            };
+            const dot = colorDot[tag.color ?? "slate"] ?? "bg-[var(--border)]";
             return (
               <li key={tag.id}>
                 <Link
@@ -103,12 +113,11 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
                       ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
                       : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
                   }`}
+                  style={{ paddingLeft: `${12 + depth * 12}px` }}
                 >
                   <span
                     aria-hidden="true"
-                    className={`size-1.5 rounded-full ${
-                      isActive ? "bg-[var(--accent)]" : "bg-[var(--border)]"
-                    }`}
+                    className={`size-2 rounded-full ${isActive ? "bg-[var(--accent)]" : dot}`}
                   />
                   <span className="truncate">{tag.name}</span>
                 </Link>
