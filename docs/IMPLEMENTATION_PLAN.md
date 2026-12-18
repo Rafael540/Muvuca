@@ -26,3 +26,28 @@ Status: concluída (base já existente no repositório; esta execução validou 
 ### Fora de escopo (não avançar nesta etapa)
 - Funcionalidades de negócio (itens, tags, busca, importação, auth flows de produto).
 - Design System completo.
+
+## Etapa 2 — Modelo de dados (primeira versão)
+
+Status: concluída (modelo base já existia em migrations 0001-0003/0005-0006; adicionada lacuna de preferências).
+
+### Escopo aplicado
+- `auth.users` (Supabase Auth) como identidade de usuário; dados de domínio referenciam `owner_id`.
+- `public.tags`: hierarquia (`parent_id` auto-FK composta por owner), `path ltree`, `depth`, cor, descrição, timestamps.
+- `public.items`: `kind` (`link|prompt`), campos por modalidade, `favorite`, `archived_at`, `domain`/`normalized_url` derivados, timestamps.
+- `public.item_tags`: N:N item-tag com `owner_id` e FKs compostas por owner.
+- `public.user_preferences`: preferência de tema por usuário (`light|dark|system`), 1 linha por owner.
+- Integridade: PKs, FKs, UNIQUE (incl. URL normalizada por owner para links; nome de tag por pai/owner), CHECKs (comprimentos, modalidade link/prompt, tema, profundidade 0..5).
+- Índices: lookup por owner/parent/path (GiST), ordenação/listagem de itens, unicidade parcial de URL, índices de suporte em `item_tags`.
+- Exclusão: `ON DELETE CASCADE` de `auth.users`; cascade em filhos/associações; vínculo item-tag depende de item/tag do mesmo owner.
+- Hierarquia: triggers impedem ciclo, parent cruzado entre owners, profundidade > 5 e recalculam `path/depth` da subárvore.
+
+### Decisões técnicas registradas
+- `user_preferences` usa `owner_id` como PK para consistência com padrão de ownership/RLS e reuso de `enforce_owner()`.
+- Tema aceita `system` além de `light/dark` para cobrir preferência padrão do produto/OS (CU018) sem nova migration.
+- Não criada tabela `users` espelho; referência direta a `auth.users` mantém fonte de verdade única.
+- Migrations 0005/0006 (busca/importação) já presentes no histórico foram mantidas intactas; não fazem parte desta entrega.
+
+### Validação
+- `pnpm test` (Vitest) passou.
+- `supabase test db` não executado neste ambiente (Docker/Supabase CLI local indisponível no PATH/daemon).
