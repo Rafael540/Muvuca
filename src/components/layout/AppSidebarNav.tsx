@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { SearchTag } from "@/features/search/schemas";
 
@@ -25,14 +25,22 @@ const NAV_ITEMS = [
 type AppSidebarNavProps = {
   tags: SearchTag[];
   onNavigate?: () => void;
+  /** Storybook/demo override */
+  activePathname?: string;
 };
 
-export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
-  const pathname = usePathname();
+export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNavProps) {
+  const pathnameFromRouter = usePathname();
+  const [clickedPath, setClickedPath] = useState<string | null>(null);
+  const pathname = activePathname ?? clickedPath ?? pathnameFromRouter;
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTagId = pathname === "/" ? searchParams.get("tag") : null;
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
+
+  useEffect(() => {
+    setClickedPath(null);
+  }, [pathnameFromRouter]);
 
   return (
     <nav aria-label="Navegação da biblioteca" className="space-y-6">
@@ -43,21 +51,26 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
             <li key={item.href}>
               <Link
                 href={item.href}
-                onClick={onNavigate}
+                onClick={(e) => {
+                  setClickedPath(item.href);
+                  onNavigate?.();
+                  // In Storybook mocked navigation, prevent full page jump when possible.
+                  if (activePathname !== undefined) e.preventDefault();
+                }}
                 aria-current={isActive ? "page" : undefined}
-                className={`flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+                className={`flex items-center justify-between rounded-[var(--radius-md)] px-3 py-2 text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${
                   isActive
                     ? "bg-[var(--surface-muted)] font-semibold text-[var(--foreground)]"
                     : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
                 }`}
               >
                 <span>{item.label}</span>
-                {isActive ? (
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full bg-[var(--accent)]"
-                  />
-                ) : null}
+                <span
+                  aria-hidden="true"
+                  className={`size-2 rounded-full bg-[var(--accent)] transition-[opacity,transform] duration-150 motion-reduce:transition-none ${
+                    isActive ? "scale-100 opacity-100" : "scale-0 opacity-0"
+                  }`}
+                />
               </Link>
             </li>
           );
@@ -70,7 +83,7 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
           <button
             type="button"
             onClick={() => setTagManagerOpen(true)}
-            className="text-xs text-[var(--muted)] underline hover:text-[var(--foreground)]"
+            className="text-xs text-[var(--muted)] underline transition-colors duration-150 motion-reduce:transition-none hover:text-[var(--foreground)]"
           >
             Gerenciar
           </button>
@@ -81,7 +94,7 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
               href="/"
               onClick={onNavigate}
               aria-current={pathname === "/" && !activeTagId ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+              className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${
                 pathname === "/" && !activeTagId
                   ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
                   : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
@@ -108,7 +121,7 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
                   href={`/?tag=${encodeURIComponent(tag.id)}`}
                   onClick={onNavigate}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-colors ${
+                  className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${
                     isActive
                       ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
                       : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
@@ -117,7 +130,7 @@ export function AppSidebarNav({ tags, onNavigate }: AppSidebarNavProps) {
                 >
                   <span
                     aria-hidden="true"
-                    className={`size-2 rounded-full ${isActive ? "bg-[var(--accent)]" : dot}`}
+                    className={`size-2 rounded-full transition-[background-color,transform,opacity] duration-150 motion-reduce:transition-none ${isActive ? "bg-[var(--accent)] scale-110" : dot}`}
                   />
                   <span className="truncate">{tag.name}</span>
                 </Link>

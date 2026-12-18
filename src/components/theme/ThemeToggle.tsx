@@ -25,7 +25,7 @@ export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
       aria-pressed={isDark}
       aria-label="Alternar tema"
       data-testid="theme-toggle"
-      className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-0 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] sm:w-auto sm:px-3"
+      className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-0 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] active:bg-[var(--surface-muted)] sm:w-auto sm:px-3"
     >
       {isDark ? (
         <Sun aria-hidden="true" className="size-4" strokeWidth={1.75} />

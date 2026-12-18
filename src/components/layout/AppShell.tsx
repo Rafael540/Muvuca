@@ -8,6 +8,7 @@ import type { SearchTag } from "@/features/search/schemas";
 
 import { AppSidebarNav } from "./AppSidebarNav";
 import { MobileMenu } from "./MobileMenu";
+import { PageTransition } from "./PageTransition";
 import { ShellSearch } from "./ShellSearch";
 
 type AppShellProps = {
@@ -58,7 +59,7 @@ export function AppShell({
             <Link
               href="/importar"
               aria-label="Adicionar favoritos"
-              className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-0 text-sm font-medium text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)] sm:w-auto sm:px-3"
+              className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] bg-[var(--accent)] px-0 text-sm font-medium text-[var(--accent-foreground)] transition-colors hover:bg-[var(--accent-hover)] active:bg-[var(--accent-hover)] sm:w-auto sm:px-3"
             >
               <Plus aria-hidden="true" className="size-4" strokeWidth={2} />
               <span className="hidden sm:inline">Adicionar</span>
@@ -82,7 +83,7 @@ export function AppShell({
           tabIndex={-1}
           className="min-w-0 flex-1"
         >
-          {children}
+          <PageTransition>{children}</PageTransition>
         </main>
       </div>
     </div>

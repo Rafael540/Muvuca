@@ -9,15 +9,15 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)]",
+          "bg-[var(--accent)] text-[var(--accent-foreground)] hover:bg-[var(--accent-hover)] active:bg-[var(--accent-hover)] active:opacity-95",
         secondary:
-          "bg-[var(--surface-muted)] text-[var(--foreground)] hover:bg-[var(--border)]",
+          "bg-[var(--surface-muted)] text-[var(--foreground)] hover:bg-[var(--border)] active:bg-[var(--border)]",
         outline:
-          "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
+          "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:bg-[var(--surface-muted)]",
         ghost:
-          "text-[var(--foreground)] hover:bg-[var(--surface-muted)]",
+          "text-[var(--foreground)] hover:bg-[var(--surface-muted)] active:bg-[var(--surface-muted)]",
         destructive:
-          "bg-[var(--danger)] text-[var(--danger-foreground)] hover:opacity-90",
+          "bg-[var(--danger)] text-[var(--danger-foreground)] hover:opacity-90 active:opacity-80",
       },
       size: {
         default: "h-10 px-4",

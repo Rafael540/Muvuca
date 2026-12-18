@@ -53,13 +53,15 @@ const preview: Preview = {
       if (typeof document !== "undefined") {
         document.documentElement.dataset.theme = theme;
         document.documentElement.lang = "pt-BR";
+        document.documentElement.style.background = "var(--background)";
+        document.documentElement.style.color = "var(--foreground)";
         document.body.classList.add(geistSans.variable, geistMono.variable);
         document.body.style.background = "var(--background)";
         document.body.style.color = "var(--foreground)";
       }
 
       return (
-        <div className="min-w-[min(92vw,24rem)]">
+        <div className="min-w-[min(92vw,24rem)] bg-[var(--background)] text-[var(--foreground)]">
           <Story />
         </div>
       );

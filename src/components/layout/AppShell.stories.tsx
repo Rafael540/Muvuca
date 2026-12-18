@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -10,26 +11,48 @@ const tags = [
   { id: "3", name: "Leitura" },
 ];
 
-const meta = {
-  title: "Layout/AppShell",
-  component: AppShell,
-  tags: ["autodocs"],
-  parameters: {
-    layout: "fullscreen",
-    nextjs: { appDirectory: true, navigation: { pathname: "/", query: {} } },
-  },
-  args: {
-    userEmail: "rafael@muvuca.app",
-    initialTheme: "light",
-    tags,
-    signOutAction: async () => {},
-    children: (
-      <div className="space-y-6">
+const SECTION_COPY: Record<string, { label: string; title: string; description: string }> = {
+  "/": { label: "Biblioteca", title: "Seus itens salvos", description: "Links e prompts da sua biblioteca." },
+  "/favoritos": { label: "Favoritos", title: "Itens favoritos", description: "Seus itens marcados como favoritos." },
+  "/arquivo": { label: "Arquivo", title: "Itens arquivados", description: "Itens que você guardou no arquivo." },
+  "/importar": { label: "Importar", title: "Importar favoritos", description: "Traga favoritos do navegador." },
+};
+
+function Demo() {
+  const [pathname, setPathname] = useState("/");
+  const section = SECTION_COPY[pathname] ?? SECTION_COPY["/"]!;
+
+  return (
+    <AppShell
+      userEmail="rafael@muvuca.app"
+      initialTheme="light"
+      tags={tags}
+      signOutAction={async () => {}}
+    >
+      <div key={pathname} style={{ animation: "page-fade 220ms cubic-bezier(0.2, 0, 0, 1)" }} className="space-y-6">
         <div className="space-y-1">
-          <p className="type-pixel-label text-[var(--muted)]">Biblioteca</p>
-          <h1 className="type-display">Seus itens salvos</h1>
-          <p className="text-sm text-[var(--muted)]">Exemplo de conteúdo dentro do AppShell.</p>
+          <p className="type-pixel-label text-[var(--muted)]">{section.label}</p>
+          <h1 className="type-display">{section.title}</h1>
+          <p className="text-sm text-[var(--muted)]">{section.description}</p>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          {Object.entries(SECTION_COPY).map(([href, item]) => (
+            <button
+              key={href}
+              type="button"
+              onClick={() => setPathname(href)}
+              className={`rounded-[var(--radius-md)] border px-3 py-2 text-sm transition-[background-color,color] duration-150 ${
+                pathname === href
+                  ? "border-[var(--accent)] bg-[var(--surface-muted)] font-medium"
+                  : "border-[var(--border)] hover:bg-[var(--surface-muted)]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {["Guia de acessibilidade", "Prompt de resumo", "Referência visual"].map((title) => (
             <Card key={title}>
@@ -44,16 +67,38 @@ const meta = {
           ))}
         </div>
       </div>
-    ),
+    </AppShell>
+  );
+}
+
+const meta = {
+  title: "Layout/AppShell",
+  component: AppShell,
+  tags: ["autodocs"],
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { appDirectory: true, navigation: { pathname: "/", query: {} } },
   },
 } satisfies Meta<typeof AppShell>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+const baseArgs = {
+  userEmail: "rafael@muvuca.app",
+  initialTheme: "light" as const,
+  tags,
+  signOutAction: async () => {},
+  children: null,
+};
+
+export const Default: Story = {
+  args: baseArgs,
+  render: () => <Demo />,
+};
 
 export const Dark: Story = {
-  args: { initialTheme: "dark" },
+  args: { ...baseArgs, initialTheme: "dark" },
   globals: { theme: "dark" },
+  render: () => <Demo />,
 };

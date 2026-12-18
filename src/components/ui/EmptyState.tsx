@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+
 type EmptyStateProps = {
   title: string;
   description: string;
@@ -48,13 +50,9 @@ export function EmptyState({
       <p className="type-heading text-base">{title}</p>
       <p className="max-w-md text-sm text-[var(--muted)]">{description}</p>
       {actionLabel && onAction ? (
-        <button
-          type="button"
-          onClick={onAction}
-          className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-2 text-sm font-medium text-[var(--foreground)]"
-        >
+        <Button variant="secondary" onClick={onAction}>
           {actionLabel}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

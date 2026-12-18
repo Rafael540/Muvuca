@@ -38,7 +38,7 @@ export function MobileMenu({ tags }: { tags: SearchTag[] }) {
         aria-controls="mobile-navigation"
         onClick={() => setOpen((value) => !value)}
         aria-label="Menu"
-        className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-0 text-sm font-medium text-[var(--foreground)] sm:w-auto sm:px-3"
+        className="inline-flex h-10 w-10 items-center justify-center gap-2 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-0 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] active:bg-[var(--surface-muted)] sm:w-auto sm:px-3"
       >
         {open ? (
           <X aria-hidden="true" className="size-4" strokeWidth={2} />
@@ -52,6 +52,7 @@ export function MobileMenu({ tags }: { tags: SearchTag[] }) {
         <div
           id="mobile-navigation"
           className="absolute left-0 top-12 z-40 w-[min(20rem,calc(100vw-2rem))] space-y-4 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-4 shadow-lg"
+          style={{ animation: "menu-pop 150ms cubic-bezier(0.2, 0, 0, 1)" }}
         >
           <div className="flex items-center justify-between">
             <p className="type-heading text-base">Navegação</p>
