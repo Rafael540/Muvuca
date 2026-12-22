@@ -20,7 +20,7 @@ Os valores usados no build e no smoke local eram placeholders em `127.0.0.1`; ne
 ## Diferenças e pendências de ambiente
 
 1. Vercel está conectado, mas a consulta encontrou somente a equipe `gamaryu560-7134` no plano Hobby, sem projetos vinculados ao repositório e sem conexão Git Origin. Não há projeto de deploy selecionado. O deploy não foi iniciado e não há URL de produção a registrar.
-2. O Supabase CLI e uma conexão de projeto remoto não estão disponíveis. Não foi possível verificar schema, usuários, políticas ou migrations aplicadas no banco remoto.
+2. Supabase está conectado e identificou uma organização, mas retornou zero projetos. Não foi possível selecionar um alvo de produção, verificar schema, usuários, políticas ou migrations remotas. O Supabase CLI também não está disponível.
 3. `supabase/config.toml` e as URLs do `.env.example` apontam apenas para localhost. Não há domínio de produção nem variáveis `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção configuradas neste ambiente.
 4. O callback do app é `/auth/callback`. A allowlist local cobre `http://localhost:3000/auth/callback`; o Supabase de produção ainda precisa permitir `https://<domínio>/auth/callback` e usar o domínio real como Site URL.
 5. As migrations `0001`–`0009` estão no checkout. `0009_hardening_fixes.sql` corrige alias da sincronização de tags, remoção de userinfo na extração de domínio e validação de ciclo. Nenhuma migration foi aplicada ao banco remoto nem comparada com o estado dele.
