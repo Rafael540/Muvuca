@@ -135,6 +135,7 @@ export function SearchCommand({
   const [actionPending, startAction] = useTransition();
 
   const requestIdRef = useRef(0);
+  const selectedItemIdRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const searchParamsRef = useRef(searchParams.toString());
@@ -268,6 +269,7 @@ export function SearchCommand({
   }
 
   function selectItem(item: SearchItem, index: number) {
+    selectedItemIdRef.current = item.id;
     setSelectedItem(item);
     setActiveIndex(index);
     setActionError(null);
@@ -277,6 +279,7 @@ export function SearchCommand({
     if (item.kind === "prompt") {
       setPromptLoading(true);
       void getItemAction({ id: item.id }).then((result) => {
+        if (selectedItemIdRef.current !== item.id) return;
         setPromptLoading(false);
         if (result.status === "success") {
           setSelectedPromptContent(result.item.prompt_content ?? item.prompt_preview);
@@ -334,7 +337,9 @@ export function SearchCommand({
       if (query) {
         setQuery("");
       } else {
+        selectedItemIdRef.current = null;
         setSelectedItem(null);
+        setSelectedPromptContent(null);
         setActiveIndex(-1);
       }
     }
@@ -360,7 +365,9 @@ export function SearchCommand({
       focusCard(items.length - 1);
     } else if (event.key === "Escape") {
       event.preventDefault();
+      selectedItemIdRef.current = null;
       setSelectedItem(null);
+      setSelectedPromptContent(null);
       setActiveIndex(-1);
       inputRef.current?.focus();
     }
@@ -751,12 +758,14 @@ export function SearchCommand({
                   runItemAction(async () => {
                     const result = await deleteItemAction({ id: selectedItem.id });
                     if (result.status === "success") {
+                      selectedItemIdRef.current = null;
                       setSelectedItem(null);
+                      setSelectedPromptContent(null);
                     }
                     return result;
                   });
                 }}
-                className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-red-600 disabled:opacity-50"
+                className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium text-[var(--danger)] disabled:opacity-50"
               >
                 Excluir
               </button>
@@ -764,6 +773,7 @@ export function SearchCommand({
                 type="button"
                 className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
                 onClick={() => {
+                  selectedItemIdRef.current = null;
                   setSelectedItem(null);
                   setSelectedPromptContent(null);
                   setActiveIndex(-1);
@@ -775,7 +785,7 @@ export function SearchCommand({
             </div>
           </div>
 
-          {actionError ? <p role="alert" className="text-sm text-red-600">{actionError}</p> : null}
+          {actionError ? <p role="alert" className="text-sm text-[var(--danger)]">{actionError}</p> : null}
 
           {selectedItem.description ? (
             <p className="text-sm text-[var(--muted)]">{selectedItem.description}</p>

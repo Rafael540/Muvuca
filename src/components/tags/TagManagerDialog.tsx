@@ -267,7 +267,7 @@ function TagManagerDialogInner({ onClose, onChanged }: Omit<Props, "open">) {
                         </button>
                         <div className="flex shrink-0 gap-2">
                           <button type="button" className="text-xs underline" onClick={() => startEdit(tag)}>Editar</button>
-                          <button type="button" className="text-xs underline text-red-600" onClick={() => remove(tag)}>Excluir</button>
+                          <button type="button" className="text-xs underline text-[var(--danger)]" onClick={() => remove(tag)}>Excluir</button>
                         </div>
                       </div>
                     </li>
@@ -337,7 +337,7 @@ function TagManagerDialogInner({ onClose, onChanged }: Omit<Props, "open">) {
                 className="w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm" />
             </div>
 
-            {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm text-[var(--danger)]">{error}</p> : null}
 
             <div className="flex flex-wrap gap-2">
               <button type="submit" disabled={pending}
