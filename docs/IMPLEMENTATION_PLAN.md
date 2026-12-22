@@ -100,6 +100,25 @@ Status: concluída.
 - `node node_modules/vitest/vitest.mjs run` ✅ (20 files, 107 tests)
 - `supabase/tests/database/tag_tree_test.sql` adicionado (hierarquia real 0..5, ramo paralelo, dedupe multi-tag, rollup=search, isolamento RLS, anon). Execução `supabase test db` não rodada aqui (Docker/Supabase CLI indisponível).
 
+## Etapa 8 — Busca, filtros e ordenação
+
+Status: concluída.
+
+### Escopo aplicado
+- Busca textual já usa PostgreSQL/Supabase (`search_items` RPC: FTS + trigram + unaccent), sem infra externa.
+- Filtros combinados (tipo, tag, favorito, arquivado, tag exata/rollup) + ordenação (`recent|updated|title`) refletidos na URL para navegação previsível.
+- Estado de filtros ativos com remoção individual/limpar tudo.
+- Estados de carregando, nenhum resultado, erro e filtros ativos mantidos na galeria.
+
+### Decisões técnicas registradas
+- URL é fonte de verdade para filtros/ordem/tag; defaults de rota (`/favoritos`, `/arquivo`) preservados ao limpar.
+- Paginação cursor-based e dedupe existentes mantidos; sem novas queries N+1 (1 RPC de busca por página + 1 árvore de tags cacheada por request).
+
+### Validação
+- `node node_modules/typescript/bin/tsc --noEmit` ✅
+- `node node_modules/eslint/bin/eslint.js .` ✅
+- `node node_modules/vitest/vitest.mjs run` ✅ (20 arquivos, 108 testes)
+
 ## Etapa 4 — Fundação do Design System e Storybook
 
 Status: concluída (base visual/estrutural já existia; reforço de documentação de foundations no Storybook).

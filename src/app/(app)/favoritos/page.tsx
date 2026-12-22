@@ -23,8 +23,11 @@ export default async function FavoritesPage({ searchParams }: FavoritesPageProps
       key={params.q ?? ""}
       tags={tree.status === "success" ? tree.tags : []}
       tagTreeError={tree.status === "error" ? tree.message : null}
-      initialFavorite
       initialQuery={params.q}
+      initialKind={params.kind}
+      initialFavorite={params.favorite ?? true}
+      initialArchived={params.archived ?? false}
+      initialSort={params.sort ?? "recent"}
     />
   );
 }

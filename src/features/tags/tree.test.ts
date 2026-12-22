@@ -9,6 +9,7 @@ import {
   flattenTagTree,
   getTagAncestors,
   getTagChildren,
+  mergeLibraryParams,
   mergeTagParams,
 } from "./tree";
 
@@ -64,6 +65,28 @@ describe("tag tree helpers", () => {
       "?q=react&tag=l2",
     );
     expect(mergeTagParams("q=react&tag=root&exact=1", { tagId: null })).toBe("?q=react");
+  });
+
+  it("mergeLibraryParams reflete filtros e remove defaults vazios", () => {
+    expect(
+      mergeLibraryParams("q=react&tag=root", {
+        kind: "prompt",
+        favorite: true,
+        archived: true,
+        sort: "title",
+      }),
+    ).toBe("?q=react&tag=root&kind=prompt&favorite=1&archived=1&sort=title");
+
+    expect(
+      mergeLibraryParams("q=react&kind=link&favorite=1&archived=1&sort=updated&exact=1&tag=root", {
+        q: null,
+        kind: null,
+        favorite: null,
+        archived: null,
+        sort: "recent",
+        tagId: null,
+      }),
+    ).toBe("");
   });
 
   it("ignora ciclos e mantém nó órfão acessível", () => {

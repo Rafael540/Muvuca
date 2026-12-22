@@ -23,8 +23,11 @@ export default async function ArchivePage({ searchParams }: ArchivePageProps) {
       key={params.q ?? ""}
       tags={tree.status === "success" ? tree.tags : []}
       tagTreeError={tree.status === "error" ? tree.message : null}
-      initialArchived
       initialQuery={params.q}
+      initialKind={params.kind}
+      initialFavorite={params.favorite ?? false}
+      initialArchived={params.archived ?? true}
+      initialSort={params.sort ?? "recent"}
     />
   );
 }

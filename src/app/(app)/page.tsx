@@ -24,6 +24,10 @@ export default async function LibraryPage({ searchParams }: LibraryPageProps) {
       tags={tree.status === "success" ? tree.tags : []}
       tagTreeError={tree.status === "error" ? tree.message : null}
       initialQuery={params.q}
+      initialKind={params.kind}
+      initialFavorite={params.favorite ?? false}
+      initialArchived={params.archived ?? false}
+      initialSort={params.sort ?? "recent"}
     />
   );
 }

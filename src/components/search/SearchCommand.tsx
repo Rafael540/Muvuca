@@ -33,7 +33,7 @@ import {
   countTagDescendants,
   flattenTagTree,
   formatTagCount,
-  mergeTagParams,
+  mergeLibraryParams,
   TAG_NAV_BASE_PATHS,
 } from "@/features/tags/tree";
 
@@ -79,6 +79,28 @@ export function SearchCommand({
   const rawTag = searchParams.get("tag");
   const tagId = isValidTagId(rawTag) ? rawTag : undefined;
   const exact = Boolean(tagId) && searchParams.get("exact") === "1";
+  const kindParam = searchParams.get("kind");
+  const kind =
+    kindParam === "link" || kindParam === "prompt" ? kindParam : initialKind;
+  const favoriteParam = searchParams.get("favorite");
+  const favorite =
+    favoriteParam === "1" || favoriteParam === "true"
+      ? true
+      : favoriteParam === "0" || favoriteParam === "false"
+        ? false
+        : initialFavorite;
+  const archivedParam = searchParams.get("archived");
+  const archived =
+    archivedParam === "1" || archivedParam === "true"
+      ? true
+      : archivedParam === "0" || archivedParam === "false"
+        ? false
+        : initialArchived;
+  const sortParam = searchParams.get("sort");
+  const sort: SearchSort =
+    sortParam === "recent" || sortParam === "updated" || sortParam === "title"
+      ? sortParam
+      : initialSort;
   const tagBasePath = (TAG_NAV_BASE_PATHS as readonly string[]).includes(pathname)
     ? pathname
     : "/";
@@ -91,10 +113,6 @@ export function SearchCommand({
   const hasDescendants = tagId ? countTagDescendants(tags, tagId) > 0 : false;
 
   const [query, setQuery] = useState(initialQuery);
-  const [kind, setKind] = useState<SearchKind | undefined>(initialKind);
-  const [favorite, setFavorite] = useState(initialFavorite);
-  const [archived, setArchived] = useState(initialArchived);
-  const [sort, setSort] = useState<SearchSort>(initialSort);
 
   const [items, setItems] = useState<SearchItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -117,12 +135,27 @@ export function SearchCommand({
   const requestIdRef = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const searchParamsRef = useRef(searchParams.toString());
+  const routerRef = useRef(router);
+  const tagBasePathRef = useRef(tagBasePath);
+
+  useEffect(() => {
+    searchParamsRef.current = searchParams.toString();
+    routerRef.current = router;
+    tagBasePathRef.current = tagBasePath;
+  }, [searchParams, router, tagBasePath]);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current;
     let cancelled = false;
 
     const timer = setTimeout(async () => {
+      const currentParams = new URLSearchParams(searchParamsRef.current);
+      const currentQ = currentParams.get("q") ?? "";
+      if (query !== currentQ) {
+        const search = mergeLibraryParams(searchParamsRef.current, { q: query || null });
+        routerRef.current.replace(`${tagBasePathRef.current}${search}`, { scroll: false });
+      }
       setStatus("loading");
       setErrorMessage(null);
       setLoadMoreError(null);
@@ -170,21 +203,27 @@ export function SearchCommand({
     setReloadToken((value) => value + 1);
   }
 
+  function replaceParams(update: Parameters<typeof mergeLibraryParams>[1]) {
+    const search = mergeLibraryParams(searchParams.toString(), update);
+    router.replace(`${tagBasePath}${search}`, { scroll: false });
+  }
+
   /** Tag/exact vivem na URL para que sidebar, breadcrumbs, filtros e voltar estejam sincronizados. */
   function navigateTag(nextTagId: string | null, nextExact?: boolean) {
-    const search = mergeTagParams(searchParams.toString(), {
-      tagId: nextTagId,
-      exact: nextExact,
-    });
-    router.replace(`${tagBasePath}${search}`, { scroll: false });
+    replaceParams({ tagId: nextTagId, exact: nextExact });
   }
 
   function clearFilters() {
     setQuery("");
-    setKind(undefined);
-    setFavorite(initialFavorite);
-    setArchived(initialArchived);
-    navigateTag(null, false);
+    replaceParams({
+      q: null,
+      tagId: null,
+      exact: false,
+      kind: null,
+      favorite: initialFavorite ? true : null,
+      archived: initialArchived ? true : null,
+      sort: "recent",
+    });
   }
 
   async function handleLoadMore() {
@@ -346,9 +385,58 @@ export function SearchCommand({
 
   const statusMessage = buildStatusMessage(status, total, items.length);
   const activeItem = activeIndex >= 0 ? items[activeIndex] : undefined;
-  const hasExtraFilters = Boolean(
-    query || kind || favorite !== initialFavorite || archived !== initialArchived,
-  );
+  const activeFilters: Array<{ key: string; label: string; onClear: () => void }> = [];
+  if (query.trim()) {
+    activeFilters.push({
+      key: "q",
+      label: `Busca: ${query.trim()}`,
+      onClear: () => {
+        setQuery("");
+        replaceParams({ q: null });
+      },
+    });
+  }
+  if (kind) {
+    activeFilters.push({
+      key: "kind",
+      label: kind === "link" ? "Tipo: Links" : "Tipo: Prompts",
+      onClear: () => replaceParams({ kind: null }),
+    });
+  }
+  if (favorite) {
+    activeFilters.push({
+      key: "favorite",
+      label: "Favoritos",
+      onClear: () => replaceParams({ favorite: null }),
+    });
+  }
+  if (archived) {
+    activeFilters.push({
+      key: "archived",
+      label: "Arquivados",
+      onClear: () => replaceParams({ archived: null }),
+    });
+  }
+  if (tagId) {
+    activeFilters.push({
+      key: "tag",
+      label: `Tag: ${activeTag?.name ?? "selecionada"}${exact ? " (exata)" : " + filhas"}`,
+      onClear: () => navigateTag(null, false),
+    });
+  } else if (exact) {
+    // no-op; exact sem tag não existe
+  }
+  if (sort !== "recent") {
+    const sortLabel =
+      sort === "updated" ? "Atualizados" : "A–Z";
+    activeFilters.push({
+      key: "sort",
+      label: `Ordem: ${sortLabel}`,
+      onClear: () => replaceParams({ sort: "recent" }),
+    });
+  }
+
+  const hasExtraFilters = activeFilters.length > 0;
 
   function emptyStateContent() {
     if (tagId) {
@@ -450,24 +538,62 @@ export function SearchCommand({
             tagId={tagId}
             tagExact={exact}
             disabled={loadingMore}
-            onKindChange={setKind}
-            onFavoriteChange={setFavorite}
-            onArchivedChange={setArchived}
+            onKindChange={(value) => replaceParams({ kind: value ?? null })}
+            onFavoriteChange={(value) =>
+              replaceParams({ favorite: value ? true : null })
+            }
+            onArchivedChange={(value) =>
+              replaceParams({ archived: value ? true : null })
+            }
             onTagIdChange={(value) => navigateTag(value ?? null)}
             onTagExactChange={(value) => navigateTag(tagId ?? null, value)}
           />
-          <SortSelect value={sort} disabled={loadingMore} onChange={setSort} />
+          <SortSelect
+            value={sort}
+            disabled={loadingMore}
+            onChange={(value) => replaceParams({ sort: value })}
+          />
         </div>
       </div>
 
-      <p
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        className="text-sm text-[var(--muted)]"
-      >
-        {statusMessage}
-      </p>
+      <div className="space-y-2">
+        <p
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="text-sm text-[var(--muted)]"
+        >
+          {statusMessage}
+        </p>
+
+        {activeFilters.length > 0 ? (
+          <div
+            aria-label="Filtros ativos"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span className="text-xs font-medium text-[var(--muted)]">Filtros ativos:</span>
+            {activeFilters.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={filter.onClear}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-full)] border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1 text-xs text-[var(--foreground)] transition-colors hover:border-[var(--accent)]"
+                aria-label={`Remover filtro ${filter.label}`}
+              >
+                <span>{filter.label}</span>
+                <span aria-hidden="true">×</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="text-xs font-medium text-[var(--muted)] underline hover:text-[var(--foreground)]"
+            >
+              Limpar tudo
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       {status === "error" && errorMessage ? (
         <div

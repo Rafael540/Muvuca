@@ -153,26 +153,64 @@ export function buildTagHref(
   return search ? `${basePath}?${search}` : basePath;
 }
 
-/** Atualiza tag/exact na query string sem navegar (para troca instantânea de contexto). */
+type LibraryParamUpdate = {
+  q?: string | null;
+  tagId?: string | null;
+  exact?: boolean;
+  kind?: string | null;
+  favorite?: boolean | null;
+  archived?: boolean | null;
+  sort?: string | null;
+};
+
+function setOrDelete(params: URLSearchParams, key: string, value: string | null | undefined) {
+  if (value === null || value === undefined || value === "") params.delete(key);
+  else params.set(key, value);
+}
+
+/** Atualiza filtros na query string sem navegar (deep-link/back/forward previsível). */
+export function mergeLibraryParams(search: string, update: LibraryParamUpdate): string {
+  const params = new URLSearchParams(search);
+
+  if ("q" in update) setOrDelete(params, "q", update.q ?? null);
+
+  if (update.tagId === null) {
+    params.delete("tag");
+    params.delete("exact");
+  } else if (typeof update.tagId === "string") {
+    params.set("tag", update.tagId);
+    if (!("exact" in update)) params.delete("exact");
+  }
+
+  if ("exact" in update) {
+    if (update.exact === true && params.has("tag")) params.set("exact", "1");
+    else params.delete("exact");
+  }
+
+  if ("kind" in update) setOrDelete(params, "kind", update.kind ?? null);
+  if ("favorite" in update) {
+    if (update.favorite === true) params.set("favorite", "1");
+    else params.delete("favorite");
+  }
+  if ("archived" in update) {
+    if (update.archived === true) params.set("archived", "1");
+    else params.delete("archived");
+  }
+  if ("sort" in update) {
+    if (update.sort && update.sort !== "recent") params.set("sort", update.sort);
+    else params.delete("sort");
+  }
+
+  const next = params.toString();
+  return next ? `?${next}` : "";
+}
+
+/** Compat: atualiza só tag/exact. */
 export function mergeTagParams(
   search: string,
   update: { tagId?: string | null; exact?: boolean },
 ): string {
-  const params = new URLSearchParams(search);
-  if (update.tagId === null) {
-    params.delete("tag");
-    params.delete("exact");
-  } else if (update.tagId) {
-    params.set("tag", update.tagId);
-    params.delete("exact");
-  }
-  if (update.exact === true && (update.tagId || params.has("tag"))) {
-    params.set("exact", "1");
-  } else if (update.exact === false) {
-    params.delete("exact");
-  }
-  const next = params.toString();
-  return next ? `?${next}` : "";
+  return mergeLibraryParams(search, { tagId: update.tagId, exact: update.exact });
 }
 
 export function formatTagCount(count: number): string {
