@@ -19,7 +19,7 @@ Os valores usados no build e no smoke local eram placeholders em `127.0.0.1`; ne
 
 ## Diferenças e pendências de ambiente
 
-1. O checkout não tem projeto Vercel vinculado nem acesso a uma conexão MCP/CLI de Vercel. O deploy não foi iniciado e não há URL de produção a registrar.
+1. Vercel está conectado, mas a consulta encontrou somente a equipe `gamaryu560-7134` no plano Hobby, sem projetos vinculados ao repositório e sem conexão Git Origin. Não há projeto de deploy selecionado. O deploy não foi iniciado e não há URL de produção a registrar.
 2. O Supabase CLI e uma conexão de projeto remoto não estão disponíveis. Não foi possível verificar schema, usuários, políticas ou migrations aplicadas no banco remoto.
 3. `supabase/config.toml` e as URLs do `.env.example` apontam apenas para localhost. Não há domínio de produção nem variáveis `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção configuradas neste ambiente.
 4. O callback do app é `/auth/callback`. A allowlist local cobre `http://localhost:3000/auth/callback`; o Supabase de produção ainda precisa permitir `https://<domínio>/auth/callback` e usar o domínio real como Site URL.
