@@ -35,7 +35,7 @@ export function MobileMenu({ tags, errorMessage }: MobileMenuProps) {
   }, [open]);
 
   return (
-    <div className="relative md:hidden">
+    <div className="relative lg:hidden">
       <button
         ref={triggerRef}
         type="button"

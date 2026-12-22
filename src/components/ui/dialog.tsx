@@ -106,6 +106,7 @@ export function DialogContent({ children, className, "aria-label": ariaLabel }: 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button
         type="button"
+        tabIndex={-1}
         aria-label="Fechar diálogo"
         className="absolute inset-0 bg-[color:color-mix(in_srgb,var(--foreground)_18%,transparent)]"
         onClick={() => onOpenChange(false)}

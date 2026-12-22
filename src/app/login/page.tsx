@@ -29,7 +29,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {params.error ? (
           <p
             role="alert"
-            className="mt-6 rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+            className="mt-6 rounded-[var(--radius-md)] border border-[color:color-mix(in_srgb,var(--danger)_35%,var(--border))] bg-[color:color-mix(in_srgb,var(--danger)_8%,var(--surface))] px-3 py-2 text-sm text-[var(--foreground)]"
           >
             Link inválido ou expirado. Solicite um novo acesso.
           </p>

@@ -190,10 +190,12 @@ export function mergeLibraryParams(search: string, update: LibraryParamUpdate): 
   if ("kind" in update) setOrDelete(params, "kind", update.kind ?? null);
   if ("favorite" in update) {
     if (update.favorite === true) params.set("favorite", "1");
+    else if (update.favorite === false) params.set("favorite", "0");
     else params.delete("favorite");
   }
   if ("archived" in update) {
     if (update.archived === true) params.set("archived", "1");
+    else if (update.archived === false) params.set("archived", "0");
     else params.delete("archived");
   }
   if ("sort" in update) {

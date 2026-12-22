@@ -38,9 +38,11 @@ export function LoginForm({ next }: { next: string }) {
       </Button>
       <p
         id="login-feedback"
-        role="status"
+        role={state.status === "error" ? "alert" : "status"}
         aria-live="polite"
-        className="min-h-5 text-sm text-[var(--muted)]"
+        className={`min-h-5 text-sm ${
+          state.status === "error" ? "text-[var(--danger)]" : "text-[var(--muted)]"
+        }`}
       >
         {state.message ?? ""}
       </p>

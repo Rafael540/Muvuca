@@ -80,7 +80,7 @@ export function ImportPreviewTree({ folders, links }: ImportPreviewTreeProps) {
   return (
     <div
       tabIndex={0}
-      aria-label="?rvore de pastas e links da pr?via"
+      aria-label="Árvore de pastas e links da prévia"
       className="max-h-96 overflow-auto rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"
     >
       <ul className="space-y-2">

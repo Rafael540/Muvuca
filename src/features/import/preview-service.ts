@@ -47,7 +47,32 @@ export type PreviewImportInput = {
   warnings: string[];
 };
 
-const EXISTING_ITEMS_CHUNK_SIZE = 100;
+const EXISTING_ITEMS_CHUNK_MAX_ITEMS = 100;
+const EXISTING_ITEMS_CHUNK_MAX_QUERY_BYTES = 6000;
+
+function chunkUrlsForQuery(urls: string[]): string[][] {
+  const chunks: string[][] = [];
+  let current: string[] = [];
+  let currentBytes = 0;
+
+  for (const url of urls) {
+    const encodedSize = encodeURIComponent(url).length + 3; // quotes/comma overhead
+    if (
+      current.length > 0 &&
+      (current.length >= EXISTING_ITEMS_CHUNK_MAX_ITEMS ||
+        currentBytes + encodedSize > EXISTING_ITEMS_CHUNK_MAX_QUERY_BYTES)
+    ) {
+      chunks.push(current);
+      current = [];
+      currentBytes = 0;
+    }
+    current.push(url);
+    currentBytes += encodedSize;
+  }
+
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
 
 const existingItemSchema = z.object({
   id: z.string().uuid(),
@@ -121,8 +146,7 @@ async function findExistingItems(
   normalizedUrls: string[],
 ): Promise<Map<string, { id: string; title: string }>> {
   const result = new Map<string, { id: string; title: string }>();
-  for (let index = 0; index < normalizedUrls.length; index += EXISTING_ITEMS_CHUNK_SIZE) {
-    const chunk = normalizedUrls.slice(index, index + EXISTING_ITEMS_CHUNK_SIZE);
+  for (const chunk of chunkUrlsForQuery(normalizedUrls)) {
     const { data, error } = await supabase
       .from("items")
       .select("id, title, normalized_url")

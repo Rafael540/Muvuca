@@ -10,6 +10,10 @@ type FavoritesPageProps = {
     q?: string | string[];
     tag?: string | string[];
     exact?: string | string[];
+    kind?: string | string[];
+    favorite?: string | string[];
+    archived?: string | string[];
+    sort?: string | string[];
   }>;
 };
 
@@ -20,7 +24,6 @@ export default async function FavoritesPage({ searchParams }: FavoritesPageProps
 
   return (
     <SearchCommand
-      key={params.q ?? ""}
       tags={tree.status === "success" ? tree.tags : []}
       tagTreeError={tree.status === "error" ? tree.message : null}
       initialQuery={params.q}

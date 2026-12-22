@@ -66,7 +66,7 @@ describe("parser de favoritos HTML", () => {
       title: "Meu & link",
       folderKey: "f2",
       normalizedUrl: "https://example.com/Path?a=1&b=2",
-      domain: "example.com:443",
+      domain: "example.com",
     });
     expect(parsed.tree.links[1]).toMatchObject({
       title: "Segundo",

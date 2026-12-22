@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildCsp, buildSecurityHeaders } from "@/lib/security/headers";
 import {
   buildLoginUrl,
+  isApiPath,
   isPublicAuthPath,
   isStaticAssetPath,
 } from "@/lib/security/routes";
@@ -34,9 +35,11 @@ export async function proxy(request: NextRequest) {
   );
 
   const response =
-    user || isPublicAuthPath(pathname)
+    user || isPublicAuthPath(pathname) || isApiPath(pathname)
       ? authResponse
-      : NextResponse.redirect(buildLoginUrl(request.url, pathname));
+      : NextResponse.redirect(
+          buildLoginUrl(request.url, `${pathname}${request.nextUrl.search}`),
+        );
 
   if (response !== authResponse) {
     copyAuthCacheHeaders(authResponse, response);

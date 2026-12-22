@@ -14,11 +14,14 @@ export type ImportUrlValidation =
 
 export function extractImportDomain(inputUrl: string): string | null {
   if (!/^https?:\/\//i.test(inputUrl)) return null;
-  const afterScheme = inputUrl.split("://")[1] ?? "";
-  const withoutPath = afterScheme.split("/")[0] ?? "";
-  const withoutQuery = withoutPath.split("?")[0] ?? "";
-  const domain = withoutQuery.split("#")[0]?.toLowerCase() ?? "";
-  return domain.length > 0 ? domain : null;
+  try {
+    const parsed = new URL(inputUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const host = parsed.hostname.toLowerCase();
+    return host.length > 0 ? host : null;
+  } catch {
+    return null;
+  }
 }
 
 export function normalizeImportUrl(inputUrl: string): string {

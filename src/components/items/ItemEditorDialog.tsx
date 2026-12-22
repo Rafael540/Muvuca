@@ -233,7 +233,7 @@ function ItemEditorDialogInner({
                   return (
                     <label
                       key={tag.id}
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-full)] border px-2.5 py-1 text-xs ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[var(--radius-full)] border px-2.5 py-1 text-xs focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)] ${
                         checked ? "border-[var(--accent)] bg-[var(--surface-muted)]" : "border-[var(--border)]"
                       }`}
                     >

@@ -1,7 +1,15 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   createTagAction,
   deleteTagAction,
@@ -85,6 +93,12 @@ function TagManagerDialogInner({ onClose, onChanged }: Omit<Props, "open">) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, startTransition] = useTransition();
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next) onClose();
+    },
+    [onClose],
+  );
 
   async function load() {
     setLoading(true);
@@ -203,26 +217,19 @@ function TagManagerDialogInner({ onClose, onChanged }: Omit<Props, "open">) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Gerenciar tags"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="max-h-[90vh] w-full max-w-4xl overflow-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-lg">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <p className="type-pixel-label text-[var(--muted)]">Organização</p>
-            <h2 className="text-xl font-semibold">Gerenciar tags</h2>
-            <p className="mt-1 text-sm text-[var(--muted)]">
-              Tags organizam sua biblioteca. Uma tag pode ter uma tag pai e várias filhas.
-            </p>
-          </div>
-          <button type="button" className="text-sm underline" onClick={onClose}>Fechar</button>
-        </div>
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent
+        aria-label="Gerenciar tags"
+        className="max-h-[90vh] max-w-4xl overflow-auto p-5"
+      >
+        <DialogHeader className="mb-4">
+          <p className="type-pixel-label text-[var(--muted)]">Organização</p>
+          <DialogTitle className="text-xl font-semibold">Gerenciar tags</DialogTitle>
+          <DialogDescription>
+            Tags organizam sua biblioteca. Uma tag pode ter uma tag pai e várias filhas.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogClose />
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="space-y-3">
@@ -357,8 +364,8 @@ function TagManagerDialogInner({ onClose, onChanged }: Omit<Props, "open">) {
             </p>
           </form>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

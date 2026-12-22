@@ -7,6 +7,10 @@ export function isStaticAssetPath(pathname: string): boolean {
   return STATIC_PATH_REGEX.test(pathname);
 }
 
+export function isApiPath(pathname: string): boolean {
+  return pathname === "/api" || pathname.startsWith("/api/");
+}
+
 export function isPublicAuthPath(pathname: string): boolean {
   return (
     isStaticAssetPath(pathname) ||

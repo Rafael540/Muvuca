@@ -58,7 +58,7 @@ function mapTagError(error: { code?: string; message?: string }): TagActionResul
   if (msg.includes("owner_forbidden") || msg.includes("owner_immutable")) {
     return { status: "error", code: "not_found", message: "Tag não encontrada." };
   }
-  if (msg.includes("autenticacao_required")) {
+  if (msg.includes("autenticacao_required") || msg.includes("authentication_required")) {
     return { status: "error", code: "unauthorized", message: "Sessão expirada. Entre novamente." };
   }
   return { status: "error", code: "save_failed", message: "Não foi possível salvar a tag. Tente novamente." };

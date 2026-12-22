@@ -73,6 +73,7 @@ O app adota deny-by-default, menor privilégio e RLS em todas as tabelas privada
 - [DESIGN.md](DESIGN.md) — tokens e regras de interface no formato design.md.
 - [ROADMAP.md](ROADMAP.md) — sequência de entrega.
 - [CLAUDE.md](CLAUDE.md) — convenções operacionais para agentes de código.
+- [docs/PRODUCTION_READINESS.md](docs/PRODUCTION_READINESS.md) — auditoria e pendências para o primeiro deploy.
 
 ## Trade-offs principais
 

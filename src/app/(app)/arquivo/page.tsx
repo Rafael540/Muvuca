@@ -10,6 +10,10 @@ type ArchivePageProps = {
     q?: string | string[];
     tag?: string | string[];
     exact?: string | string[];
+    kind?: string | string[];
+    favorite?: string | string[];
+    archived?: string | string[];
+    sort?: string | string[];
   }>;
 };
 
@@ -20,7 +24,6 @@ export default async function ArchivePage({ searchParams }: ArchivePageProps) {
 
   return (
     <SearchCommand
-      key={params.q ?? ""}
       tags={tree.status === "success" ? tree.tags : []}
       tagTreeError={tree.status === "error" ? tree.message : null}
       initialQuery={params.q}

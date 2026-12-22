@@ -36,8 +36,20 @@ export function ImportDropzone({ busy, onFileSelected }: ImportDropzoneProps) {
     >
       <label
         htmlFor={inputId}
-        className="block cursor-pointer space-y-2 focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[var(--accent)]"
+        className="block cursor-pointer space-y-2 rounded-[var(--radius)] focus-within:outline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-[var(--focus-ring)]"
       >
+        <input
+          id={inputId}
+          type="file"
+          accept=".html,text/html"
+          aria-label="Arquivo de favoritos HTML"
+          disabled={busy}
+          className="sr-only"
+          onChange={(event) => {
+            handleFiles(event.target.files);
+            event.target.value = "";
+          }}
+        />
         <span className="block text-base font-medium">
           Selecione o arquivo HTML de favoritos
         </span>
@@ -48,18 +60,6 @@ export function ImportDropzone({ busy, onFileSelected }: ImportDropzoneProps) {
           Escolher arquivo
         </span>
       </label>
-      <input
-        id={inputId}
-        type="file"
-        accept=".html,text/html"
-        aria-label="Arquivo de favoritos HTML"
-        disabled={busy}
-        className="sr-only"
-        onChange={(event) => {
-          handleFiles(event.target.files);
-          event.target.value = "";
-        }}
-      />
       <p className="mt-3 text-xs text-[var(--muted)]" aria-live="polite">
         {dragging
           ? "Solte o arquivo para analisar."

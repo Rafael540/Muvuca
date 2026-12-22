@@ -431,14 +431,14 @@ export function SearchCommand({
     activeFilters.push({
       key: "favorite",
       label: "Favoritos",
-      onClear: () => replaceParams({ favorite: null }),
+      onClear: () => replaceParams({ favorite: initialFavorite ? false : null }),
     });
   }
   if (archived) {
     activeFilters.push({
       key: "archived",
       label: "Arquivados",
-      onClear: () => replaceParams({ archived: null }),
+      onClear: () => replaceParams({ archived: initialArchived ? false : null }),
     });
   }
   if (tagId) {
@@ -564,10 +564,10 @@ export function SearchCommand({
             disabled={loadingMore}
             onKindChange={(value) => replaceParams({ kind: value ?? null })}
             onFavoriteChange={(value) =>
-              replaceParams({ favorite: value ? true : null })
+              replaceParams({ favorite: value ? true : initialFavorite ? false : null })
             }
             onArchivedChange={(value) =>
-              replaceParams({ archived: value ? true : null })
+              replaceParams({ archived: value ? true : initialArchived ? false : null })
             }
             onTagIdChange={(value) => navigateTag(value ?? null)}
             onTagExactChange={(value) => navigateTag(tagId ?? null, value)}

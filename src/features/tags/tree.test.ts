@@ -87,6 +87,13 @@ describe("tag tree helpers", () => {
         tagId: null,
       }),
     ).toBe("");
+
+    expect(
+      mergeLibraryParams("favorite=1&archived=1", {
+        favorite: false,
+        archived: false,
+      }),
+    ).toBe("?favorite=0&archived=0");
   });
 
   it("ignora ciclos e mantém nó órfão acessível", () => {

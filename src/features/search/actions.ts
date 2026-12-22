@@ -83,13 +83,11 @@ export async function searchLibraryAction(
       total: result.total,
       nextCursor: result.nextCursor,
     };
-  } catch (error) {
-    const errorCode =
-      error instanceof Error ? error.message.slice(0, 80) : "unknown";
+  } catch {
     logEvent({
       action: "search.library",
       outcome: "error",
-      errorCode,
+      errorCode: "search_query_failed",
     });
     return {
       status: "error",
