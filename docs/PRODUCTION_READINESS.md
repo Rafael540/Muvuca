@@ -2,38 +2,60 @@
 
 ## Status
 
-**Não lançado.** Deploy, migration remota e smoke tests autenticados não foram executados. Permanecem pendentes verificações de autenticação, autorização, migration e fluxo principal em um Supabase de produção real.
+**Deploy inicial concluído; MVP ainda não liberado.** O build de produção e os smoke checks públicos passaram. A autenticação real por e-mail e os fluxos autenticados de dados ainda não foram exercitados em produção, então não há evidência suficiente para declarar o MVP lançado.
 
-## Auditoria local concluída
+## Vercel
 
-- `.env.example` tem somente valores locais de exemplo e placeholders seguros. `SUPABASE_SERVICE_ROLE_KEY` e `SENTRY_DSN` estão vazias; as URLs de magic link E2E estão vazias. O arquivo não contém credenciais de produção.
-- `.gitignore` ignora `.env*` e permite versionar somente `.env.example`. `git ls-files` retornou apenas `.env.example` nessa família de arquivos.
-- `pnpm check:secrets`, `pnpm check:versions` (executados com Node diretamente) passaram. `pnpm check:bundle-secrets` passou após o build local.
-- `pnpm lint` passou; TypeScript passou. Build Next.js de produção passou com valores locais de exemplo.
-- `pnpm test --maxWorkers=1`: 22 arquivos, 113 testes passaram. Foi corrigida uma divergência entre o domínio extraído no parser e no SQL para portas padrão.
-- `pnpm smoke:headers` passou localmente: redirecionamento de autenticação, CSP com nonce por requisição, headers de segurança e cache público de assets.
-- Playwright local: 4 testes de login público, rota privada sem sessão, acessibilidade e responsividade passaram.
-- As rotas privadas aplicam `private, no-store`; ações de dados usam o cliente Supabase da sessão. Logs usam allowlist de campos e sanitização.
+- Projeto usado: `muvuca`, ligado ao repositório `Rafael540/Muvuca`, branch `main`.
+- Revisão funcional implantada: `1e02373` (`docs(release): record missing production backend`); a atualização deste relatório é um commit de documentação subsequente.
+- Domínio principal: `https://muvuca-omega.vercel.app`.
+- Deploy atual: `READY`, função em `iad1` (EUA). O Supabase está em `sa-east-1`; a região da função é uma diferença de latência a revisar.
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` e `NEXT_PUBLIC_SITE_URL` foram configuradas no projeto conectado. A publishable key está criptografada no Vercel. Nenhuma service-role key foi configurada.
+- A página `/` respondeu HTTP 200 e renderizou o formulário de acesso por e-mail. `/auth/callback?code=smoke-invalid-code` respondeu HTTP 200 com a mensagem esperada de link inválido/expirado.
+- O deploy anterior, de `0291b1f`, respondeu HTTP 500 antes das variáveis Supabase serem adicionadas. A nova revisão corrigiu esse estado observado.
+- O plano Hobby não reteve logs de runtime para a janela solicitada; não houve inspeção dos logs desse erro anterior.
 
-Os valores usados no build e no smoke local eram placeholders em `127.0.0.1`; nenhum deles é configuração válida de produção.
+## Supabase
 
-## Diferenças e pendências de ambiente
+- Projeto: `muvuca-prod`, região `sa-east-1`, URL `https://qyhjmhuebkpsqfihbqfx.supabase.co`.
+- Migrations `0001` a `0009` foram aplicadas na ordem. O histórico remoto registrou versões temporais geradas pelo Supabase com os nomes correspondentes aos arquivos locais.
+- RLS está habilitado e forçado nas seis tabelas da aplicação. A verificação não encontrou políticas concedendo acesso a `anon` ou `PUBLIC`.
+- Um teste SQL temporário com dois usuários confirmou isolamento de leitura e que update/delete cruzados não alteram registros. O teste foi revertido em transação; as seis tabelas permaneceram vazias.
+- Advisories restantes: policies que chamam `auth.uid()` sem `(select auth.uid())`, um índice de FK sugerido e índices ainda sem uso em banco novo. As funções `SECURITY DEFINER` expostas verificam `auth.uid()` e restringem execução a authenticated.
+- Site URL, redirect allowlist, provedor SMTP e confirmação de conta do Supabase Auth ainda não foram verificados por uma interface de configuração. O callback de link inválido foi exercitado, mas não substitui uma autenticação real.
 
-1. Vercel está conectado, mas a consulta encontrou somente a equipe `gamaryu560-7134` no plano Hobby, sem projetos vinculados ao repositório e sem conexão Git Origin. Não há projeto de deploy selecionado. O deploy não foi iniciado e não há URL de produção a registrar.
-2. Supabase está conectado e identificou uma organização, mas retornou zero projetos. Não foi possível selecionar um alvo de produção, verificar schema, usuários, políticas ou migrations remotas. O Supabase CLI também não está disponível.
-3. `supabase/config.toml` e as URLs do `.env.example` apontam apenas para localhost. Não há domínio de produção nem variáveis `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` de produção configuradas neste ambiente.
-4. O callback do app é `/auth/callback`. A allowlist local cobre `http://localhost:3000/auth/callback`; o Supabase de produção ainda precisa permitir `https://<domínio>/auth/callback` e usar o domínio real como Site URL.
-5. As migrations `0001`–`0009` estão no checkout. `0009_hardening_fixes.sql` corrige alias da sincronização de tags, remoção de userinfo na extração de domínio e validação de ciclo. Nenhuma migration foi aplicada ao banco remoto nem comparada com o estado dele.
-6. Os testes Playwright que dependem de contas A/B e magic links foram pulados por falta de `E2E_MAGIC_LINK_URL_A/B`. O conjunto atual também não demonstra, por smoke E2E autenticado, todos os passos solicitados de criar tags e itens, editar, associar tags, roll-up e excluir dados.
-7. O checkout local está em `main`, sete commits à frente de `origin/main`, e contém alterações locais preexistentes. Não foi criado commit nem enviado código nesta preparação.
+## Auditoria local
 
-## Sequência necessária antes do lançamento
+- `.env.example` contém placeholders seguros. `.gitignore` ignora arquivos `.env*`, exceto `.env.example`; nenhum secret real foi versionado.
+- Scan de secrets, versões, lint, TypeScript e scan de bundle passaram no ambiente local.
+- Build local de produção passou com valores locais de exemplo.
+- 22 arquivos de teste, 113 testes passaram. O smoke de headers passou localmente.
+- Playwright local: quatro verificações de login público, rota privada sem sessão, acessibilidade e responsividade passaram. Os testes que precisam de contas A/B e magic links reais não foram executados.
 
-1. Confirmar o domínio de produção e a equipe/projeto Vercel a usar. Configurar, no ambiente Production da Vercel, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` com os valores do projeto Supabase de produção. Não configurar `SUPABASE_SERVICE_ROLE_KEY` para o fluxo normal do app.
-2. Configurar no Supabase de produção o Site URL, redirect allowlist para `/auth/callback`, provedor de e-mail/SMTP e as políticas de confirmação de conta definidas para o lançamento. Não reutilizar chaves ou usuários de desenvolvimento.
-3. Vincular o CLI ao projeto correto. Antes de escrever no banco, conferir backup/PITR disponível, executar `supabase migration list --linked` e revisar `supabase db diff --linked`. Aplicar migrations somente após confirmar que o destino é produção e que o diff corresponde às migrations versionadas.
-4. Rodar novamente lint, typecheck, testes, build e smoke de headers com as variáveis de produção. Confirmar que o bundle não contém valores secretos.
-5. Fazer deploy e, usando contas de teste autorizadas, executar os onze fluxos do prompt: auth; tag; tag filha; item; múltiplas tags; edição; busca; roll-up; importação; exclusão; logout. Verificar isolamento entre usuários A/B e confirmar os resultados no banco.
-6. Registrar URL, revisão implantada, migrations aplicadas, resultado de cada fluxo e diferenças observadas. Só declarar o MVP lançado quando todos os fluxos e verificações críticas passarem.
+## Smoke tests de produção
 
-Nunca registre tokens, magic links, cookies, prompts ou chaves neste documento.
+| Fluxo | Estado |
+| --- | --- |
+| Página de autenticação/carregamento | Passou: HTTP 200 |
+| Callback com código inválido | Passou: mensagem de link inválido/expirado |
+| Autenticação por e-mail válida | Pendente |
+| Criar Tag | Pendente |
+| Criar Tag filha | Pendente |
+| Criar Item | Pendente |
+| Associar múltiplas Tags | Pendente |
+| Editar Item | Pendente |
+| Buscar | Pendente |
+| Navegar via Tag Rollup | Pendente |
+| Importar favoritos | Pendente |
+| Excluir dados | Pendente |
+| Logout | Pendente |
+
+## Diferenças e próximos passos
+
+1. Configurar e conferir no Supabase Auth o Site URL `https://muvuca-omega.vercel.app`, redirect allowlist para `https://muvuca-omega.vercel.app/auth/callback`, provedor SMTP e política de confirmação.
+2. Usar contas de teste autorizadas A/B para executar os fluxos autenticados da tabela e verificar isolamento no ambiente implantado. Não usar dados reais de usuários para esse smoke test.
+3. Avaliar a região de funções Vercel `iad1` versus o banco em `sa-east-1`.
+4. Comparar o histórico remoto com as migrations do checkout via Supabase CLI quando a ferramenta estiver disponível; o apply controlado foi feito via Supabase MCP.
+5. Os avisos de otimização RLS/índice podem ser tratados em migration posterior. Não foram tratados como bloqueio de autorização ou isolamento neste deploy.
+
+Não considerar o MVP lançado até a autenticação e todos os fluxos principais passarem em produção sem falhas críticas.
