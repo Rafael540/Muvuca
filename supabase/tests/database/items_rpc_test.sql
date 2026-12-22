@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email)
 values
@@ -110,6 +110,14 @@ begin
     'P0002',
     'item_not_found',
     'update em item inexistente falha'
+  );
+
+  -- excluir item remove associações sem deixar referências órfãs
+  delete from public.items where id = v_item_id;
+  perform is(
+    (select count(*)::int from public.item_tags where item_id = v_item_id),
+    0,
+    'exclusão do item remove suas associações'
   );
 end $$;
 

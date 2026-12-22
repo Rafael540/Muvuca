@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import type { SearchTag } from "@/features/search/schemas";
 
@@ -31,16 +31,19 @@ type AppSidebarNavProps = {
 
 export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNavProps) {
   const pathnameFromRouter = usePathname();
-  const [clickedPath, setClickedPath] = useState<string | null>(null);
-  const pathname = activePathname ?? clickedPath ?? pathnameFromRouter;
+  const [clickedPath, setClickedPath] = useState<{
+    href: string;
+    fromPathname: string;
+  } | null>(null);
+  const pathname =
+    activePathname ??
+    (clickedPath?.fromPathname === pathnameFromRouter
+      ? clickedPath.href
+      : pathnameFromRouter);
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeTagId = pathname === "/" ? searchParams.get("tag") : null;
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
-
-  useEffect(() => {
-    setClickedPath(null);
-  }, [pathnameFromRouter]);
 
   return (
     <nav aria-label="Navegação da biblioteca" className="space-y-6">
@@ -52,7 +55,7 @@ export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNa
               <Link
                 href={item.href}
                 onClick={(e) => {
-                  setClickedPath(item.href);
+                  setClickedPath({ href: item.href, fromPathname: pathnameFromRouter });
                   onNavigate?.();
                   // In Storybook mocked navigation, prevent full page jump when possible.
                   if (activePathname !== undefined) e.preventDefault();

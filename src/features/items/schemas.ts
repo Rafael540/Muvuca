@@ -23,6 +23,7 @@ export const createLinkSchema = z
     url: z
       .string()
       .trim()
+      .max(2000)
       .url()
       .refine((v) => /^https?:\/\//i.test(v), "URL deve começar com http:// ou https://"),
     tagIds: z.array(z.string().uuid()).max(50).optional().default([]),

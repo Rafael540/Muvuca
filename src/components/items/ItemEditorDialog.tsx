@@ -1,12 +1,31 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   createItemAction,
   updateItemAction,
   type ItemDetail,
 } from "@/features/items/actions";
+import {
+  createItemSchema,
+  updateItemSchema,
+  type ItemKind,
+} from "@/features/items/schemas";
 import type { SearchTag } from "@/features/search/schemas";
 
 type Props = {
@@ -18,7 +37,21 @@ type Props = {
   onSaved: () => void;
 };
 
-type Kind = "link" | "prompt";
+type FieldErrors = Partial<
+  Record<"title" | "url" | "promptContent" | "description" | "tagIds", string>
+>;
+
+function readFieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "");
+    if (key === "title" || key === "url" || key === "promptContent" ||
+        key === "description" || key === "tagIds") {
+      errors[key] ??= issue.message;
+    }
+  }
+  return errors;
+}
 
 function ItemEditorDialogInner({
   mode,
@@ -28,94 +61,108 @@ function ItemEditorDialogInner({
   onSaved,
 }: Omit<Props, "open">) {
   const initial = mode === "edit" && item ? item : null;
-  const [kind, setKind] = useState<Kind>(initial?.kind ?? "link");
+  const [kind, setKind] = useState<ItemKind>(initial?.kind ?? "link");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [url, setUrl] = useState(initial?.url ?? "");
   const [promptContent, setPromptContent] = useState(initial?.prompt_content ?? "");
   const [tagIds, setTagIds] = useState<string[]>(initial?.tag_ids ?? []);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [pending, startTransition] = useTransition();
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      if (!next) onClose();
+    },
+    [onClose],
+  );
 
   function toggleTag(id: string) {
     setTagIds((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
+  }
+
+  function handleResult(result: { status: "success" | "error"; message?: string }) {
+    if (result.status === "error") {
+      setError(result.message ?? "Não foi possível salvar.");
+      return;
+    }
+    onSaved();
+    onClose();
   }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    startTransition(async () => {
-      const base = {
-        title,
-        description: description.trim() ? description : null,
-        tagIds,
-      };
+    const base = {
+      title,
+      description: description.trim() ? description : null,
+      tagIds,
+    };
 
-      const result =
-        mode === "edit" && item
-          ? await updateItemAction(
-              kind === "link"
-                ? { id: item.id, kind: "link", ...base, url }
-                : { id: item.id, kind: "prompt", ...base, promptContent },
-            )
-          : await createItemAction(
-              kind === "link"
-                ? { kind: "link", ...base, url }
-                : { kind: "prompt", ...base, promptContent },
-            );
-
-      if (result.status === "error") {
-        setError(result.message);
+    if (mode === "edit" && item) {
+      const payload = kind === "link"
+        ? { id: item.id, kind: "link" as const, ...base, url }
+        : { id: item.id, kind: "prompt" as const, ...base, promptContent };
+      const parsed = updateItemSchema.safeParse(payload);
+      if (!parsed.success) {
+        setFieldErrors(readFieldErrors(parsed.error.issues));
+        setError("Revise os campos e tente novamente.");
         return;
       }
-      onSaved();
-      onClose();
-    });
+      setFieldErrors({});
+      startTransition(async () => handleResult(await updateItemAction(parsed.data)));
+      return;
+    }
+
+    const payload = kind === "link"
+      ? { kind: "link" as const, ...base, url }
+      : { kind: "prompt" as const, ...base, promptContent };
+    const parsed = createItemSchema.safeParse(payload);
+    if (!parsed.success) {
+      setFieldErrors(readFieldErrors(parsed.error.issues));
+      setError("Revise os campos e tente novamente.");
+      return;
+    }
+    setFieldErrors({});
+    startTransition(async () => handleResult(await createItemAction(parsed.data)));
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={mode === "create" ? "Novo item" : "Editar item"}
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-lg">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <p className="type-pixel-label text-[var(--muted)]">
-              {mode === "create" ? "Novo" : "Edição"}
-            </p>
-            <h2 className="text-xl font-semibold">
-              {mode === "create" ? "Adicionar item" : "Editar item"}
-            </h2>
-          </div>
-          <button type="button" className="text-sm underline" onClick={onClose}>
-            Fechar
-          </button>
-        </div>
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent
+        aria-label={mode === "create" ? "Novo item" : "Editar item"}
+        className="max-h-[90vh] max-w-2xl overflow-auto"
+      >
+        <DialogHeader>
+          <p className="type-pixel-label text-[var(--muted)]">
+            {mode === "create" ? "Novo" : "Edição"}
+          </p>
+          <DialogTitle>
+            {mode === "create" ? "Adicionar item" : "Editar item"}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "create"
+              ? "Salve um link ou prompt na sua biblioteca e classifique com tags."
+              : "Atualize os dados e as tags deste item."}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogClose />
 
-        <form className="space-y-4" onSubmit={submit}>
+        <form className="mt-6 space-y-4" onSubmit={submit} noValidate>
           {mode === "create" ? (
-            <div className="flex gap-2">
+            <div className="flex gap-2" role="group" aria-label="Tipo de item">
               {(["link", "prompt"] as const).map((k) => (
-                <button
+                <Button
                   key={k}
                   type="button"
-                  onClick={() => setKind(k)}
-                  className={`rounded-[var(--radius-md)] border px-3 py-1.5 text-sm font-medium ${
-                    kind === k
-                      ? "border-[var(--accent)] bg-[var(--surface-muted)]"
-                      : "border-[var(--border)]"
-                  }`}
+                  size="sm"
+                  variant={kind === k ? "secondary" : "outline"}
                   aria-pressed={kind === k}
+                  onClick={() => setKind(k)}
                 >
                   {k === "link" ? "Link" : "Prompt"}
-                </button>
+                </Button>
               ))}
             </div>
           ) : (
@@ -124,22 +171,19 @@ function ItemEditorDialogInner({
             </p>
           )}
 
-          <div className="space-y-1">
-            <label htmlFor="item-title" className="text-sm font-medium">Título *</label>
-            <input
+          <Field label="Título" htmlFor="item-title" required error={fieldErrors.title}>
+            <Input
               id="item-title"
               required
               maxLength={200}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
             />
-          </div>
+          </Field>
 
           {kind === "link" ? (
-            <div className="space-y-1">
-              <label htmlFor="item-url" className="text-sm font-medium">URL *</label>
-              <input
+            <Field label="URL" htmlFor="item-url" required error={fieldErrors.url}>
+              <Input
                 id="item-url"
                 required
                 type="url"
@@ -147,38 +191,39 @@ function ItemEditorDialogInner({
                 placeholder="https://..."
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="h-10 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
               />
-            </div>
+            </Field>
           ) : (
-            <div className="space-y-1">
-              <label htmlFor="item-prompt" className="text-sm font-medium">Conteúdo do prompt *</label>
-              <textarea
+            <Field
+              label="Conteúdo do prompt"
+              htmlFor="item-prompt"
+              required
+              error={fieldErrors.promptContent}
+            >
+              <Textarea
                 id="item-prompt"
                 required
                 maxLength={50000}
                 rows={8}
+                className="font-mono"
                 value={promptContent}
                 onChange={(e) => setPromptContent(e.target.value)}
-                className="w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 font-mono text-sm"
               />
-            </div>
+            </Field>
           )}
 
-          <div className="space-y-1">
-            <label htmlFor="item-description" className="text-sm font-medium">Descrição</label>
-            <textarea
+          <Field label="Descrição" htmlFor="item-description" error={fieldErrors.description}>
+            <Textarea
               id="item-description"
               maxLength={500}
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
             />
-          </div>
+          </Field>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Tags</p>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Tags</legend>
             {tags.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">Nenhuma tag ainda. Você pode criar tags na barra lateral.</p>
             ) : (
@@ -205,29 +250,24 @@ function ItemEditorDialogInner({
                 })}
               </div>
             )}
-          </div>
+            {fieldErrors.tagIds ? (
+              <p role="alert" className="text-xs text-[var(--danger)]">{fieldErrors.tagIds}</p>
+            ) : null}
+          </fieldset>
 
-          {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : null}
+          {error ? <Alert variant="error">{error}</Alert> : null}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-[var(--radius-md)] border border-[var(--border)] px-4 py-2 text-sm font-medium"
-            >
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-[var(--radius-md)] bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-foreground)] disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" disabled={pending}>
               {pending ? "Salvando..." : "Salvar"}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
