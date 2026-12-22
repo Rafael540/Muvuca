@@ -7,12 +7,12 @@ type ImportResultSummaryProps = {
 };
 
 export function ImportResultSummary({ result }: ImportResultSummaryProps) {
+  const duplicates = result.skipped + result.associated;
   const rows = [
-    { label: "Links importados", value: result.imported },
-    { label: "Duplicatas puladas", value: result.skipped },
-    { label: "Duplicatas associadas a itens", value: result.associated },
-    { label: "Itens rejeitados", value: result.rejected },
+    { label: "Itens importados", value: result.imported },
     { label: "Tags criadas", value: result.tagsCreated },
+    { label: "Duplicatas", value: duplicates, detail: `${result.skipped} puladas · ${result.associated} associadas` },
+    { label: "Erros ignorados", value: result.rejected },
   ];
 
   return (
@@ -28,7 +28,7 @@ export function ImportResultSummary({ result }: ImportResultSummaryProps) {
           Relatório final da importação em lote.
         </p>
       </div>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {rows.map((row) => (
           <div
             key={row.label}
@@ -38,6 +38,9 @@ export function ImportResultSummary({ result }: ImportResultSummaryProps) {
             <dd className="text-2xl font-semibold" data-testid="import-result-count">
               {row.value}
             </dd>
+            {"detail" in row && row.detail ? (
+              <p className="mt-1 text-xs text-[var(--muted)]">{row.detail}</p>
+            ) : null}
           </div>
         ))}
       </dl>

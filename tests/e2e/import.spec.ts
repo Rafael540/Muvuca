@@ -84,10 +84,9 @@ test.describe("importação de favoritos HTML", () => {
       page.getByRole("heading", { name: "Importação concluída" }),
     ).toBeVisible();
     const counts = page.getByTestId("import-result-count");
-    await expect(counts.nth(0)).toHaveText("2");
-    await expect(counts.nth(1)).toHaveText("1");
-    await expect(counts.nth(2)).toHaveText("0");
-    await expect(counts.nth(3)).toHaveText("1");
-    await expect(counts.nth(4)).toHaveText("2");
+    await expect(counts.nth(0)).toHaveText("2"); // itens importados
+    await expect(counts.nth(1)).toHaveText("2"); // tags criadas
+    await expect(counts.nth(2)).toHaveText("1"); // duplicatas
+    await expect(counts.nth(3)).toHaveText("1"); // erros ignorados
   });
 });
