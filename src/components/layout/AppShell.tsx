@@ -16,6 +16,7 @@ type AppShellProps = {
   userEmail: string | null;
   initialTheme: "light" | "dark";
   tags: SearchTag[];
+  tagTreeError?: string | null;
   signOutAction: () => void | Promise<void>;
 };
 
@@ -24,6 +25,7 @@ export function AppShell({
   userEmail,
   initialTheme,
   tags,
+  tagTreeError,
   signOutAction,
 }: AppShellProps) {
   return (
@@ -47,7 +49,7 @@ export function AppShell({
             Muvuca
           </Link>
 
-          <MobileMenu tags={tags} />
+          <MobileMenu tags={tags} errorMessage={tagTreeError} />
 
           <div className="mx-auto hidden w-full max-w-md px-4 md:flex">
             <Suspense fallback={null}>
@@ -74,7 +76,7 @@ export function AppShell({
         <aside className="hidden w-[248px] shrink-0 lg:block">
           <div className="sticky top-24">
             <Suspense fallback={null}>
-              <AppSidebarNav tags={tags} />
+              <AppSidebarNav tags={tags} errorMessage={tagTreeError} />
             </Suspense>
           </div>
         </aside>

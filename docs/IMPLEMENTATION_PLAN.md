@@ -78,6 +78,28 @@ Status: concluída (base já existia; reforço de tratamento de sessão expirada
 - `pnpm build` ✅
 - Testes pgTAP de RLS/ownership existem (`items_rls_test.sql`, `tags_triggers_test.sql`, `preferences_rls_test.sql`, etc.); execução DB local não feita neste ambiente (sem Docker).
 
+## Etapa 7 — Galeria, Tag Rollup e navegação
+
+Status: concluída.
+
+### Escopo aplicado
+- Galeria principal reutiliza `SearchCommand` com grid responsivo de cards, busca, filtros, ordenação, loading skeleton, empty states e erros recuperáveis.
+- Visualização por Tag: estado da tag vem da URL (`tag`, `exact`), com header contextual, contadores exatos/rollup, toggle "Incluir tags filhas" (rollup) vs "Somente esta tag".
+- Navegação pai/filha: sidebar/mobile com árvore hierárquica expansível, links para tags filhas e retorno ao pai.
+- Breadcrumbs na visualização por Tag (Biblioteca/Seção > ancestrais > tag atual).
+- RPC `public.list_tag_tree()` (`0008_tag_tree_rpc.sql`) retorna árvore com `exact_count` e `rollup_count` deduplicado (exclui arquivados); fallback para `fetchTagOptions` quando migration 0008 não está aplicada.
+
+### Decisões técnicas registradas
+- Tag selecionada/`exact` ficam na query string para deep-link, back/forward e sincronização entre sidebar, breadcrumbs, filtros e galeria.
+- Rollup usa `search_items` existente (`ltree <@` + dedupe por `EXISTS`) para itens; contadores usam RPC dedicada com `count(distinct item_id)` sobre descendência.
+- Sem rota nova de tag no MVP; navegação por query mantém compatibilidade com `/`, `/favoritos` e `/arquivo`.
+
+### Validação
+- `node node_modules/typescript/bin/tsc --noEmit` ✅
+- `node node_modules/eslint/bin/eslint.js .` ✅
+- `node node_modules/vitest/vitest.mjs run` ✅ (20 files, 107 tests)
+- `supabase/tests/database/tag_tree_test.sql` adicionado (hierarquia real 0..5, ramo paralelo, dedupe multi-tag, rollup=search, isolamento RLS, anon). Execução `supabase test db` não rodada aqui (Docker/Supabase CLI indisponível).
+
 ## Etapa 4 — Fundação do Design System e Storybook
 
 Status: concluída (base visual/estrutural já existia; reforço de documentação de foundations no Storybook).

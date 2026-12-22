@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { TagTreeNav } from "@/components/tags/TagTreeNav";
+import { isValidTagId } from "@/features/search/page-params";
 import type { SearchTag } from "@/features/search/schemas";
+import { TAG_NAV_BASE_PATHS } from "@/features/tags/tree";
 
 const TagManagerDialog = dynamic(
   () =>
@@ -25,11 +28,17 @@ const NAV_ITEMS = [
 type AppSidebarNavProps = {
   tags: SearchTag[];
   onNavigate?: () => void;
+  errorMessage?: string | null;
   /** Storybook/demo override */
   activePathname?: string;
 };
 
-export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNavProps) {
+export function AppSidebarNav({
+  tags,
+  onNavigate,
+  errorMessage,
+  activePathname,
+}: AppSidebarNavProps) {
   const pathnameFromRouter = usePathname();
   const [clickedPath, setClickedPath] = useState<{
     href: string;
@@ -42,7 +51,9 @@ export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNa
       : pathnameFromRouter);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const activeTagId = pathname === "/" ? searchParams.get("tag") : null;
+  const hasTagContext = (TAG_NAV_BASE_PATHS as readonly string[]).includes(pathname);
+  const rawTag = hasTagContext ? searchParams.get("tag") : null;
+  const activeTagId = isValidTagId(rawTag) ? rawTag : null;
   const [tagManagerOpen, setTagManagerOpen] = useState(false);
 
   return (
@@ -91,61 +102,16 @@ export function AppSidebarNav({ tags, onNavigate, activePathname }: AppSidebarNa
             Gerenciar
           </button>
         </div>
-        <ul className="max-h-80 space-y-1 overflow-auto pr-1">
-          <li>
-            <Link
-              href="/"
-              onClick={onNavigate}
-              aria-current={pathname === "/" && !activeTagId ? "page" : undefined}
-              className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${
-                pathname === "/" && !activeTagId
-                  ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
-                  : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-              }`}
-            >
-              Todas as tags
-            </Link>
-          </li>
-          {tags.map((tag) => {
-            const isActive = activeTagId === tag.id;
-            const depth = typeof tag.depth === "number" ? Math.min(Math.max(tag.depth, 0), 4) : 0;
-            const colorDot: Record<string, string> = {
-              slate: "bg-slate-400",
-              indigo: "bg-indigo-400",
-              teal: "bg-teal-400",
-              amber: "bg-amber-400",
-              rose: "bg-rose-400",
-              violet: "bg-violet-400",
-            };
-            const dot = colorDot[tag.color ?? "slate"] ?? "bg-[var(--border)]";
-            return (
-              <li key={tag.id}>
-                <Link
-                  href={`/?tag=${encodeURIComponent(tag.id)}`}
-                  onClick={onNavigate}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-[var(--radius-md)] px-3 py-2 text-sm transition-[background-color,color] duration-150 motion-reduce:transition-none ${
-                    isActive
-                      ? "bg-[var(--surface-muted)] font-medium text-[var(--foreground)]"
-                      : "text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)]"
-                  }`}
-                  style={{ paddingLeft: `${12 + depth * 12}px` }}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`size-2 rounded-full transition-[background-color,transform,opacity] duration-150 motion-reduce:transition-none ${isActive ? "bg-[var(--accent)] scale-110" : dot}`}
-                  />
-                  <span className="truncate">{tag.name}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        {tags.length === 0 ? (
-          <p className="px-3 text-xs text-[var(--muted)]">
-            Nenhuma tag ainda. Crie uma tag ou importe favoritos.
-          </p>
-        ) : null}
+        <TagTreeNav
+          tags={tags}
+          activeTagId={activeTagId}
+          query={searchParams.get("q") ?? undefined}
+          exact={searchParams.get("exact") === "1"}
+          errorMessage={errorMessage}
+          onRetry={() => router.refresh()}
+          onNavigate={onNavigate}
+          activePathname={pathname}
+        />
       </div>
 
       <TagManagerDialog

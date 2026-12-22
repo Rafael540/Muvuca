@@ -8,7 +8,12 @@ import type { SearchTag } from "@/features/search/schemas";
 import { AppSidebarNav } from "./AppSidebarNav";
 import { ShellSearch } from "./ShellSearch";
 
-export function MobileMenu({ tags }: { tags: SearchTag[] }) {
+type MobileMenuProps = {
+  tags: SearchTag[];
+  errorMessage?: string | null;
+};
+
+export function MobileMenu({ tags, errorMessage }: MobileMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -68,7 +73,11 @@ export function MobileMenu({ tags }: { tags: SearchTag[] }) {
             <ShellSearch ariaLabel="Buscar no Muvuca pelo menu" />
           </Suspense>
           <Suspense fallback={null}>
-            <AppSidebarNav tags={tags} onNavigate={() => setOpen(false)} />
+            <AppSidebarNav
+              tags={tags}
+              errorMessage={errorMessage}
+              onNavigate={() => setOpen(false)}
+            />
           </Suspense>
         </div>
       ) : null}

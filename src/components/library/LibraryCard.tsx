@@ -8,6 +8,7 @@ type LibraryCardProps = {
   selected: boolean;
   onSelect: () => void;
   onHover: () => void;
+  ref?: React.Ref<HTMLButtonElement>;
 };
 
 function fallbackLabel(item: SearchItem): string {
@@ -22,19 +23,22 @@ export function LibraryCard({
   selected,
   onSelect,
   onHover,
+  ref,
 }: LibraryCardProps) {
   const isPrompt = item.kind === "prompt";
 
   return (
     <button
+      ref={ref}
       id={`search-option-${item.id}`}
       type="button"
       role="option"
       aria-selected={active || selected}
       data-testid="search-result"
+      data-selected={selected ? "true" : undefined}
       onClick={onSelect}
       onMouseEnter={onHover}
-      className={`flex h-full w-full flex-col gap-3 rounded-[var(--radius-lg)] border bg-[var(--surface)] p-4 text-left transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:shadow-md ${
+      className={`flex h-full w-full flex-col gap-3 rounded-[var(--radius-lg)] border bg-[var(--surface)] p-4 text-left transition-[transform,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
         active || selected
           ? "border-[var(--accent)]"
           : "border-[var(--border)]"

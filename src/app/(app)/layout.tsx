@@ -2,10 +2,8 @@ import { cookies } from "next/headers";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { signOutAction } from "@/features/auth/actions";
-import { fetchTagOptions } from "@/features/search/query";
-import type { SearchTag } from "@/features/search/schemas";
+import { getTagTree } from "@/features/tags/tree-query";
 import { requireUser } from "@/lib/security/auth-guard";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export default async function AppLayout({
   children,
@@ -15,19 +13,14 @@ export default async function AppLayout({
   const initialTheme =
     cookieStore.get("muvuca_theme")?.value === "dark" ? "dark" : "light";
 
-  const supabase = await createServerSupabaseClient();
-  let tags: SearchTag[] = [];
-  try {
-    tags = await fetchTagOptions(supabase);
-  } catch {
-    tags = [];
-  }
+  const tree = await getTagTree();
 
   return (
     <AppShell
       userEmail={user.email ?? null}
       initialTheme={initialTheme}
-      tags={tags}
+      tags={tree.status === "success" ? tree.tags : []}
+      tagTreeError={tree.status === "error" ? tree.message : null}
       signOutAction={signOutAction}
     >
       {children}

@@ -15,8 +15,13 @@ export type SearchTag = {
   id: string;
   name: string;
   color?: string;
+  description?: string | null;
   parent_id?: string | null;
   depth?: number;
+  /** Itens ativos associados diretamente à tag. */
+  exact_count?: number;
+  /** Itens ativos da tag e de toda a descendência, deduplicados. */
+  rollup_count?: number;
 };
 
 export type SearchItem = {

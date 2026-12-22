@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { ItemEditorDialog } from "@/components/items/ItemEditorDialog";
 import { LibraryCard } from "@/components/library/LibraryCard";
 import { LibraryCardSkeletons } from "@/components/library/LibraryCardSkeletons";
+import { TagGalleryHeader } from "@/components/tags/TagGalleryHeader";
+import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/EmptyState";
 import {
   deleteItemAction,
@@ -13,6 +17,7 @@ import {
   toggleFavoriteAction,
   type ItemDetail,
 } from "@/features/items/actions";
+import { isValidTagId } from "@/features/search/page-params";
 import { searchLibraryAction } from "@/features/search/actions";
 import {
   SEARCH_DEBOUNCE_MS,
@@ -22,18 +27,26 @@ import {
   type SearchSort,
   type SearchTag,
 } from "@/features/search/schemas";
+import {
+  buildTagHref,
+  buildTagTree,
+  countTagDescendants,
+  flattenTagTree,
+  formatTagCount,
+  mergeTagParams,
+  TAG_NAV_BASE_PATHS,
+} from "@/features/tags/tree";
 
 import { FilterBar } from "./FilterBar";
 import { SortSelect } from "./SortSelect";
 
 type SearchCommandProps = {
   tags: SearchTag[];
+  tagTreeError?: string | null;
   initialQuery?: string;
   initialKind?: SearchKind;
   initialFavorite?: boolean;
   initialArchived?: boolean;
-  initialTagId?: string;
-  initialTagExact?: boolean;
   initialSort?: SearchSort;
 };
 
@@ -53,20 +66,34 @@ function buildStatusMessage(
 
 export function SearchCommand({
   tags,
+  tagTreeError,
   initialQuery = "",
   initialKind,
   initialFavorite = false,
   initialArchived = false,
-  initialTagId,
-  initialTagExact = false,
   initialSort = "recent",
 }: SearchCommandProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawTag = searchParams.get("tag");
+  const tagId = isValidTagId(rawTag) ? rawTag : undefined;
+  const exact = Boolean(tagId) && searchParams.get("exact") === "1";
+  const tagBasePath = (TAG_NAV_BASE_PATHS as readonly string[]).includes(pathname)
+    ? pathname
+    : "/";
+
+  const activeTag = useMemo(
+    () => (tagId ? tags.find((tag) => tag.id === tagId) : undefined),
+    [tags, tagId],
+  );
+  const orderedTags = useMemo(() => flattenTagTree(buildTagTree(tags)), [tags]);
+  const hasDescendants = tagId ? countTagDescendants(tags, tagId) > 0 : false;
+
   const [query, setQuery] = useState(initialQuery);
   const [kind, setKind] = useState<SearchKind | undefined>(initialKind);
   const [favorite, setFavorite] = useState(initialFavorite);
   const [archived, setArchived] = useState(initialArchived);
-  const [tagId, setTagId] = useState<string | undefined>(initialTagId);
-  const [tagExact, setTagExact] = useState(initialTagExact);
   const [sort, setSort] = useState<SearchSort>(initialSort);
 
   const [items, setItems] = useState<SearchItem[]>([]);
@@ -78,6 +105,7 @@ export function SearchCommand({
   const [loadingMore, setLoadingMore] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [selectedItem, setSelectedItem] = useState<SearchItem | null>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -87,6 +115,8 @@ export function SearchCommand({
   const [actionPending, startAction] = useTransition();
 
   const requestIdRef = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current;
@@ -103,7 +133,7 @@ export function SearchCommand({
         favorite: favorite ? true : undefined,
         archived,
         tagId,
-        tagExact,
+        tagExact: exact,
         sort,
         limit: SEARCH_PAGE_SIZE_DEFAULT,
       });
@@ -134,10 +164,27 @@ export function SearchCommand({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, kind, favorite, archived, tagId, tagExact, sort, reloadToken]);
+  }, [query, kind, favorite, archived, tagId, exact, sort, reloadToken]);
 
   function refresh() {
     setReloadToken((value) => value + 1);
+  }
+
+  /** Tag/exact vivem na URL para que sidebar, breadcrumbs, filtros e voltar estejam sincronizados. */
+  function navigateTag(nextTagId: string | null, nextExact?: boolean) {
+    const search = mergeTagParams(searchParams.toString(), {
+      tagId: nextTagId,
+      exact: nextExact,
+    });
+    router.replace(`${tagBasePath}${search}`, { scroll: false });
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setKind(undefined);
+    setFavorite(initialFavorite);
+    setArchived(initialArchived);
+    navigateTag(null, false);
   }
 
   async function handleLoadMore() {
@@ -153,7 +200,7 @@ export function SearchCommand({
       favorite: favorite ? true : undefined,
       archived,
       tagId,
-      tagExact,
+      tagExact: exact,
       sort,
       cursor: nextCursor,
       limit: SEARCH_PAGE_SIZE_DEFAULT,
@@ -183,16 +230,20 @@ export function SearchCommand({
     setSelectedItem(item);
     setActiveIndex(index);
     setActionError(null);
+    setCopiedPrompt(false);
   }
 
+  function focusCard(index: number) {
+    if (index < 0 || index >= items.length) return;
+    setActiveIndex(index);
+    cardRefs.current[index]?.focus();
+  }
 
   function handleInputKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
       if (items.length === 0) return;
-      setActiveIndex((current) =>
-        current < items.length - 1 ? current + 1 : current,
-      );
+      setActiveIndex((current) => (current < items.length - 1 ? current + 1 : current));
       return;
     }
 
@@ -200,6 +251,18 @@ export function SearchCommand({
       event.preventDefault();
       if (items.length === 0) return;
       setActiveIndex((current) => (current <= 0 ? 0 : current - 1));
+      return;
+    }
+
+    if (event.key === "Home" && items.length > 0) {
+      event.preventDefault();
+      setActiveIndex(0);
+      return;
+    }
+
+    if (event.key === "End" && items.length > 0) {
+      event.preventDefault();
+      setActiveIndex(items.length - 1);
       return;
     }
 
@@ -218,6 +281,32 @@ export function SearchCommand({
         setSelectedItem(null);
         setActiveIndex(-1);
       }
+    }
+  }
+
+  function handleListKeyDown(event: React.KeyboardEvent<HTMLUListElement>) {
+    const target = event.target as HTMLElement;
+    const card = target.closest<HTMLElement>("[data-card-index]");
+    const current = card ? Number(card.dataset.cardIndex) : activeIndex;
+    if (Number.isNaN(current)) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      focusCard(Math.min(current + 1, items.length - 1));
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      focusCard(Math.max(current - 1, 0));
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      focusCard(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      focusCard(items.length - 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      setSelectedItem(null);
+      setActiveIndex(-1);
+      inputRef.current?.focus();
     }
   }
 
@@ -257,10 +346,66 @@ export function SearchCommand({
 
   const statusMessage = buildStatusMessage(status, total, items.length);
   const activeItem = activeIndex >= 0 ? items[activeIndex] : undefined;
+  const hasExtraFilters = Boolean(
+    query || kind || favorite !== initialFavorite || archived !== initialArchived,
+  );
+
+  function emptyStateContent() {
+    if (tagId) {
+      if (exact && hasDescendants) {
+        return {
+          title: `Nenhum item direto em ${activeTag?.name ?? "esta tag"}`,
+          description:
+            "Não há itens associados somente a esta tag. Inclua as tags filhas para ver o conteúdo da subárvore.",
+          actionLabel: "Incluir tags filhas",
+          onAction: () => navigateTag(tagId, false),
+        };
+      }
+      return {
+        title: activeTag
+          ? `Nenhum item em ${activeTag.name}`
+          : "Nenhum item nesta tag",
+        description: hasExtraFilters
+          ? "Nenhum item corresponde aos filtros nesta tag. Ajuste a busca ou inclua as tags filhas."
+          : "Esta tag e suas filhas ainda não têm itens. Salve um link ou prompt e associe a uma tag.",
+        actionLabel: hasExtraFilters ? "Limpar filtros" : "Novo item",
+        onAction: hasExtraFilters ? clearFilters : openCreate,
+      };
+    }
+
+    if (hasExtraFilters) {
+      return {
+        title: "Nada encontrado por aqui",
+        description: "Tente outro termo, ajuste os filtros ou crie seu primeiro item.",
+        actionLabel: "Limpar filtros",
+        onAction: clearFilters,
+      };
+    }
+
+    return {
+      title: "Sua biblioteca está vazia",
+      description: "Salve um link ou prompt para começar a organizar sua memória digital.",
+      actionLabel: "Novo item",
+      onAction: openCreate,
+    };
+  }
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3">
+      <TagGalleryHeader
+        tags={tags}
+        activeTagId={tagId}
+        basePath={tagBasePath}
+        query={query || undefined}
+        exact={exact}
+        onExactChange={(nextExact) => navigateTag(tagId ?? null, nextExact)}
+      />
+
+      {tagTreeError ? (
+        <Alert variant="default">{tagTreeError}</Alert>
+      ) : null}
+
+      <div className="space-y-3" aria-busy={status === "loading"}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <label
             htmlFor="library-search-input"
@@ -271,12 +416,13 @@ export function SearchCommand({
           <button
             type="button"
             onClick={openCreate}
-            className="rounded-[var(--radius-md)] bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-foreground)]"
+            className="rounded-[var(--radius-md)] bg-[var(--accent)] px-3 py-2 text-sm font-medium text-[var(--accent-foreground)] transition-colors duration-150 hover:bg-[var(--accent-hover)] motion-reduce:transition-none"
           >
             Novo item
           </button>
         </div>
         <input
+          ref={inputRef}
           id="library-search-input"
           type="search"
           role="searchbox"
@@ -295,23 +441,20 @@ export function SearchCommand({
           className="h-11 w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)]"
         />
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <FilterBar
-            tags={tags}
+            tags={orderedTags}
             kind={kind}
             favorite={favorite}
             archived={archived}
             tagId={tagId}
-            tagExact={tagExact}
+            tagExact={exact}
             disabled={loadingMore}
             onKindChange={setKind}
             onFavoriteChange={setFavorite}
             onArchivedChange={setArchived}
-            onTagIdChange={(value) => {
-              setTagId(value);
-              if (!value) setTagExact(false);
-            }}
-            onTagExactChange={setTagExact}
+            onTagIdChange={(value) => navigateTag(value ?? null)}
+            onTagExactChange={(value) => navigateTag(tagId ?? null, value)}
           />
           <SortSelect value={sort} disabled={loadingMore} onChange={setSort} />
         </div>
@@ -345,12 +488,7 @@ export function SearchCommand({
       {status === "loading" && items.length === 0 ? <LibraryCardSkeletons /> : null}
 
       {status === "success" && items.length === 0 ? (
-        <EmptyState
-          title="Nada encontrado por aqui"
-          description="Tente outro termo, ajuste os filtros ou crie seu primeiro item."
-          actionLabel="Novo item"
-          onAction={openCreate}
-        />
+        <EmptyState {...emptyStateContent()} />
       ) : null}
 
       {items.length > 0 ? (
@@ -358,14 +496,29 @@ export function SearchCommand({
           id="search-results"
           role="listbox"
           aria-label="Resultados da busca"
+          onKeyDown={handleListKeyDown}
+          onFocusCapture={(event) => {
+            const card = (event.target as HTMLElement).closest<HTMLElement>(
+              "[data-card-index]",
+            );
+            if (card) setActiveIndex(Number(card.dataset.cardIndex));
+          }}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
         >
           {items.map((item, index) => {
             const isActive = activeIndex === index;
             const isSelected = selectedItem?.id === item.id;
             return (
-              <li key={item.id} role="presentation" className="h-full">
+              <li
+                key={item.id}
+                role="presentation"
+                data-card-index={index}
+                className="h-full"
+              >
                 <LibraryCard
+                  ref={(element) => {
+                    cardRefs.current[index] = element;
+                  }}
                   item={item}
                   active={isActive}
                   selected={isSelected}
@@ -470,6 +623,7 @@ export function SearchCommand({
                 onClick={() => {
                   setSelectedItem(null);
                   setActiveIndex(-1);
+                  inputRef.current?.focus();
                 }}
               >
                 Fechar
@@ -496,7 +650,7 @@ export function SearchCommand({
 
           {selectedItem.kind === "prompt" ? (
             <div className="space-y-2">
-              <pre className="whitespace-pre-wrap break-words rounded-[var(--radius)] bg-[var(--background)] p-3 text-sm">
+              <pre className="whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--background)] p-3 font-mono text-sm">
                 {selectedItem.prompt_preview}
               </pre>
               <button
@@ -511,13 +665,20 @@ export function SearchCommand({
                         : selectedItem.prompt_preview;
                     await navigator.clipboard.writeText(text);
                     setActionError(null);
+                    setCopiedPrompt(true);
                   } catch {
                     setActionError("Não foi possível copiar o prompt.");
+                    setCopiedPrompt(false);
                   }
                 }}
               >
                 Copiar prompt
               </button>
+              {copiedPrompt ? (
+                <p role="status" className="type-meta text-[var(--link)]">
+                  Prompt copiado.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -528,16 +689,24 @@ export function SearchCommand({
             ) : (
               <div className="flex flex-wrap gap-1.5">
                 {selectedItem.tags.map((tag) => (
-                  <span
+                  <Link
                     key={tag.id}
-                    className="rounded-[var(--radius-full)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--foreground)]"
+                    href={buildTagHref(tagBasePath, tag.id, { q: query || undefined })}
+                    className="rounded-[var(--radius-full)] bg-[var(--surface-muted)] px-2 py-0.5 text-xs text-[var(--foreground)] underline-offset-2 hover:underline"
                   >
                     #{tag.name}
-                  </span>
+                  </Link>
                 ))}
               </div>
             )}
           </div>
+
+          {tagId && activeTag && hasDescendants ? (
+            <p className="type-meta text-[var(--muted)]">
+              Exibindo {exact ? "somente esta tag" : "esta tag e suas filhas"} ·{" "}
+              {formatTagCount(exact ? activeTag.exact_count ?? total : activeTag.rollup_count ?? total)}
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -545,7 +714,7 @@ export function SearchCommand({
         open={editorOpen}
         mode={editorMode}
         item={editingItem}
-        tags={tags}
+        tags={orderedTags}
         onClose={() => setEditorOpen(false)}
         onSaved={refresh}
       />
