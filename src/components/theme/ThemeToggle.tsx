@@ -1,12 +1,15 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+
+import { setThemePreferenceAction } from "@/features/preferences/actions";
 
 type Theme = "light" | "dark";
 
 export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [, startTransition] = useTransition();
 
   function toggleTheme() {
     const next: Theme = theme === "dark" ? "light" : "dark";
@@ -14,6 +17,10 @@ export function ThemeToggle({ initialTheme }: { initialTheme: Theme }) {
     document.documentElement.dataset.theme = next;
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `muvuca_theme=${next}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    // Persistência por usuário (RLS). Cookie mantém resposta imediata/offline local.
+    startTransition(() => {
+      void setThemePreferenceAction(next);
+    });
   }
 
   const isDark = theme === "dark";
