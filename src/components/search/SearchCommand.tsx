@@ -123,6 +123,8 @@ export function SearchCommand({
   const [loadingMore, setLoadingMore] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [selectedItem, setSelectedItem] = useState<SearchItem | null>(null);
+  const [selectedPromptContent, setSelectedPromptContent] = useState<string | null>(null);
+  const [promptLoading, setPromptLoading] = useState(false);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -270,6 +272,21 @@ export function SearchCommand({
     setActiveIndex(index);
     setActionError(null);
     setCopiedPrompt(false);
+    setSelectedPromptContent(null);
+
+    if (item.kind === "prompt") {
+      setPromptLoading(true);
+      void getItemAction({ id: item.id }).then((result) => {
+        setPromptLoading(false);
+        if (result.status === "success") {
+          setSelectedPromptContent(result.item.prompt_content ?? item.prompt_preview);
+        } else {
+          setSelectedPromptContent(item.prompt_preview);
+        }
+      });
+    } else {
+      setPromptLoading(false);
+    }
   }
 
   function focusCard(index: number) {
@@ -748,6 +765,7 @@ export function SearchCommand({
                 className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
                 onClick={() => {
                   setSelectedItem(null);
+                  setSelectedPromptContent(null);
                   setActiveIndex(-1);
                   inputRef.current?.focus();
                 }}
@@ -776,30 +794,37 @@ export function SearchCommand({
 
           {selectedItem.kind === "prompt" ? (
             <div className="space-y-2">
-              <pre className="whitespace-pre-wrap break-words rounded-[var(--radius-sm)] bg-[var(--background)] p-3 font-mono text-sm">
-                {selectedItem.prompt_preview}
-              </pre>
-              <button
-                type="button"
-                className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
-                onClick={async () => {
-                  try {
-                    const full = await getItemAction({ id: selectedItem.id });
-                    const text =
-                      full.status === "success"
-                        ? (full.item.prompt_content ?? selectedItem.prompt_preview)
-                        : selectedItem.prompt_preview;
-                    await navigator.clipboard.writeText(text);
-                    setActionError(null);
-                    setCopiedPrompt(true);
-                  } catch {
-                    setActionError("Não foi possível copiar o prompt.");
-                    setCopiedPrompt(false);
-                  }
-                }}
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-[var(--muted)]">Conteúdo do prompt</p>
+                <button
+                  type="button"
+                  className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
+                  onClick={async () => {
+                    try {
+                      const text = selectedPromptContent ?? selectedItem.prompt_preview;
+                      await navigator.clipboard.writeText(text);
+                      setActionError(null);
+                      setCopiedPrompt(true);
+                    } catch {
+                      setActionError("Não foi possível copiar o prompt.");
+                      setCopiedPrompt(false);
+                    }
+                  }}
+                >
+                  Copiar prompt
+                </button>
+              </div>
+              <pre
+                aria-label="Conteúdo do prompt"
+                className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-sm"
               >
-                Copiar prompt
-              </button>
+                {selectedPromptContent ?? selectedItem.prompt_preview}
+              </pre>
+              {promptLoading ? (
+                <p role="status" className="type-meta text-[var(--muted)]">
+                  Carregando conteúdo completo...
+                </p>
+              ) : null}
               {copiedPrompt ? (
                 <p role="status" className="type-meta text-[var(--link)]">
                   Prompt copiado.
