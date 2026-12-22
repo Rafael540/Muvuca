@@ -6,7 +6,7 @@ values
   ('11111111-1111-4111-8111-111111111111', 'a@example.com'),
   ('22222222-2222-4222-8222-222222222222', 'b@example.com');
 
-do $$
+create function pg_temp.test_tag_tree() returns setof text language plpgsql as $$
 declare
   v_root uuid;
   v_l1 uuid;
@@ -58,60 +58,60 @@ begin
   update public.items set archived_at = now() where id = v_item_archived;
 
   -- 1-2: raiz conta itens diretos e rollup deduplicado de toda a árvore.
-  perform is(
-    (select exact_count from public.list_tag_tree() where id = v_root),
+  return next is(
+    (select exact_count::int from public.list_tag_tree() where id = v_root),
     1,
     'contagem exata da raiz considera apenas associações diretas'
   );
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_root),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_root),
     3,
     'rollup da raiz deduplica itens em múltiplas tags e exclui arquivados'
   );
 
   -- 3-6: deduplicação ao longo de 5 níveis.
-  perform is(
-    (select exact_count from public.list_tag_tree() where id = v_l3),
+  return next is(
+    (select exact_count::int from public.list_tag_tree() where id = v_l3),
     1,
     'contagem exata de tag intermediária'
   );
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_l3),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_l3),
     1,
     'item associado a L3 e L5 é contado uma única vez no rollup de L3'
   );
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_l2),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_l2),
     1,
     'rollup de L2 inclui descendência profunda sem duplicar'
   );
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_l5),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_l5),
     1,
     'rollup da folha L5 equivale à contagem exata'
   );
 
   -- 7-9: ramo paralelo e metadados da árvore.
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_branch),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_branch),
     1,
     'rollup de ramo paralelo não inclui itens de outro ramo'
   );
-  perform is(
-    (select depth from public.list_tag_tree() where id = v_l5),
-    5::smallint,
+  return next is(
+    (select depth::int from public.list_tag_tree() where id = v_l5),
+    5,
     'profundidade 5 é devolvida na árvore'
   );
-  perform is(
+  return next is(
     (select parent_id from public.list_tag_tree() where id = v_l5),
     v_l4,
     'relação pai-filha é devolvida na árvore'
   );
 
   -- 10: consistência entre rollup de tag pai e busca com rollup.
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_root),
-    (select total_count from public.search_items(p_tag_id => v_root) limit 1),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_root),
+    (select total_count::int from public.search_items(p_tag_id => v_root) limit 1),
     'contador de rollup coincide com resultados da busca em rollup'
   );
 
@@ -122,17 +122,17 @@ begin
   values ('prompt', 'Item B owner', 'conteudo B owner') returning id into v_item_b_owner;
   insert into public.item_tags (item_id, tag_id) values (v_item_b_owner, v_tag_b);
 
-  perform is(
+  return next is(
     (select count(*)::integer from public.list_tag_tree()),
     1,
     'B recebe somente suas próprias tags'
   );
-  perform is(
-    (select rollup_count from public.list_tag_tree() where id = v_tag_b),
+  return next is(
+    (select rollup_count::int from public.list_tag_tree() where id = v_tag_b),
     1,
     'B vê contador próprio'
   );
-  perform is(
+  return next is(
     (select count(*)::integer from public.list_tag_tree() where id = v_root),
     0,
     'B não recebe tags de A'
@@ -141,12 +141,15 @@ begin
   -- 14: anon não executa a RPC.
   set local role anon;
   set local request.jwt.claim.sub = '';
-  perform throws_ok(
+  return next throws_ok(
     $sql$ select * from public.list_tag_tree() $sql$,
     '42501',
+    null,
     'anon não executa list_tag_tree'
   );
 end $$;
+
+select * from pg_temp.test_tag_tree();
 
 select * from finish();
 rollback;

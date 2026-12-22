@@ -6,7 +6,7 @@ values
   ('11111111-1111-4111-8111-111111111111', 'a@example.com'),
   ('22222222-2222-4222-8222-222222222222', 'b@example.com');
 
-do $$
+create function pg_temp.test_search_rls() returns setof text language plpgsql as $$
 declare
   v_link uuid;
   v_prompt uuid;
@@ -47,65 +47,65 @@ begin
     (v_prompt, v_root_tag);
 
   -- 1-2: acento-insensitive e case-insensitive.
-  perform is(
-    (select total_count from public.search_items(p_query => 'cafe') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'cafe') limit 1),
     1,
     'busca sem acento encontra título acentuado'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'CAFÉ') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'CAFÉ') limit 1),
     1,
     'busca com acento e maiúsculas encontra o item'
   );
 
   -- 3-8: trechos de título, descrição, domínio, prompt e nome de tag.
-  perform is(
-    (select total_count from public.search_items(p_query => 'pao') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'pao') limit 1),
     1,
     'busca encontra trecho do título'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'avo') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'avo') limit 1),
     1,
     'busca encontra trecho acentuado da descrição'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'example.com') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'example.com') limit 1),
     1,
     'busca encontra pelo domínio'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'lisboa') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'lisboa') limit 1),
     1,
     'busca encontra pelo conteúdo do prompt'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'paes') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'paes') limit 1),
     1,
     'busca encontra pelo nome de tag associada'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => 'culinaria') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'culinaria') limit 1),
     1,
     'busca por nome de tag sem acento encontra tag acentuada'
   );
 
   -- 9: filtro favoritos.
   update public.items set favorite = true where id = v_link;
-  perform is(
-    (select total_count from public.search_items(p_favorite => true) limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_favorite => true) limit 1),
     1,
     'filtro de favoritos restringe resultados'
   );
 
   -- 10-11: rollup de tag vs tag exata.
-  perform is(
-    (select total_count from public.search_items(p_tag_id => v_root_tag) limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_tag_id => v_root_tag) limit 1),
     2,
     'rollup da tag pai inclui itens da descendência sem duplicar'
   );
-  perform is(
-    (select total_count from public.search_items(
+  return next is(
+    (select total_count::int from public.search_items(
       p_tag_id => v_root_tag,
       p_tag_exact => true
     ) limit 1),
@@ -115,13 +115,13 @@ begin
 
   -- 12-13: arquivados fora da busca padrão e acessíveis no filtro arquivados.
   update public.items set archived_at = now() where id = v_prompt;
-  perform is(
-    (select total_count from public.search_items(p_query => 'lisboa') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'lisboa') limit 1),
     0,
     'busca padrão exclui itens arquivados'
   );
-  perform is(
-    (select total_count from public.search_items(
+  return next is(
+    (select total_count::int from public.search_items(
       p_query => 'lisboa',
       p_archived => true
     ) limit 1),
@@ -130,32 +130,33 @@ begin
   );
 
   -- 14: tamanho máximo do termo validado no banco.
-  perform throws_ok(
+  return next throws_ok(
     $sql$ select * from public.search_items(p_query => repeat('a', 121)) $sql$,
     '23514',
+    null,
     'termo de busca acima de 120 caracteres é rejeitado'
   );
 
   -- 15-18: isolamento A/B na busca (0 vazamentos).
   set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
 
-  perform is(
-    (select total_count from public.search_items(p_query => 'cafe') limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => 'cafe') limit 1),
     0,
     'B não encontra por texto itens de A'
   );
-  perform is(
+  return next is(
     (select count(*)::integer from public.search_items(p_query => 'cafe') where id is not null),
     0,
     'B não recebe linhas de itens de A na busca'
   );
-  perform is(
-    (select total_count from public.search_items(p_query => null) limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_query => null) limit 1),
     0,
     'B não lista itens ativos de A'
   );
-  perform is(
-    (select total_count from public.search_items(p_archived => true) limit 1),
+  return next is(
+    (select total_count::int from public.search_items(p_archived => true) limit 1),
     0,
     'B não lista itens arquivados de A'
   );
@@ -164,12 +165,15 @@ begin
   set local role anon;
   set local request.jwt.claim.sub = '';
 
-  perform throws_ok(
+  return next throws_ok(
     $sql$ select * from public.search_items(p_query => 'cafe') $sql$,
     '42501',
+    null,
     'anon não executa a busca'
   );
 end $$;
+
+select * from pg_temp.test_search_rls();
 
 select * from finish();
 rollback;

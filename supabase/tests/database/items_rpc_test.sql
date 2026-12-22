@@ -6,7 +6,7 @@ values
   ('11111111-1111-4111-8111-111111111111', 'items-a@example.com'),
   ('22222222-2222-4222-8222-222222222222', 'items-b@example.com');
 
-do $$
+create function pg_temp.test_items_rpc() returns setof text language plpgsql as $$
 declare
   v_tag_a uuid;
   v_tag_a2 uuid;
@@ -37,8 +37,8 @@ begin
     array[v_tag_a, v_tag_a2, v_tag_a2]
   );
 
-  perform ok(v_item_id is not null, 'create_item_with_tags retorna id');
-  perform is(
+  return next ok(v_item_id is not null, 'create_item_with_tags retorna id');
+  return next is(
     (select count(*)::int from public.item_tags where item_id = v_item_id),
     2,
     'create associa tags únicas'
@@ -55,19 +55,19 @@ begin
     array[v_tag_a2]
   );
 
-  perform is(
+  return next is(
     (select title from public.items where id = v_item_id),
     'Link A editado',
     'update atualiza item'
   );
-  perform is(
+  return next is(
     (select array_agg(tag_id order by tag_id) from public.item_tags where item_id = v_item_id),
     array[v_tag_a2],
     'update substitui tags (remove antigas, mantém novas)'
   );
 
   -- duplicate URL
-  perform throws_ok(
+  return next throws_ok(
     $sql$
       select public.create_item_with_tags(
         'link', 'Dup', null, 'https://example.com/a2', null, '{}'::uuid[]
@@ -79,7 +79,7 @@ begin
   );
 
   -- atomicity: tag de outro usuário deve falhar e não criar item
-  perform throws_ok(
+  return next throws_ok(
     format(
       $sql$
         select public.create_item_with_tags(
@@ -93,14 +93,14 @@ begin
     'tag de outro usuário é rejeitada por RLS'
   );
 
-  perform is(
+  return next is(
     (select count(*)::int from public.items where title = 'Nao deve existir'),
     0,
     'falha na associação não deixa item órfão (atomicidade)'
   );
 
   -- update item inexistente/sem dono
-  perform throws_ok(
+  return next throws_ok(
     $sql$
       select public.update_item_with_tags(
         '99999999-9999-4999-8999-999999999999',
@@ -114,12 +114,14 @@ begin
 
   -- excluir item remove associações sem deixar referências órfãs
   delete from public.items where id = v_item_id;
-  perform is(
+  return next is(
     (select count(*)::int from public.item_tags where item_id = v_item_id),
     0,
     'exclusão do item remove suas associações'
   );
 end $$;
+
+select * from pg_temp.test_items_rpc();
 
 select * from finish();
 rollback;

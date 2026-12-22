@@ -6,7 +6,7 @@ values
   ('11111111-1111-4111-8111-111111111111', 'a@example.com'),
   ('22222222-2222-4222-8222-222222222222', 'b@example.com');
 
-do $$
+create function pg_temp.test_import_rpc_batch() returns setof text language plpgsql as $$
 declare
   v_session uuid;
   v_expired uuid;
@@ -51,24 +51,24 @@ begin
     '[{"normalizedUrl":"https://deep.example/Path","decision":"associate"},{"normalizedUrl":"https://existing.example/Old","decision":"associate"}]'::jsonb
   ) into v_result;
 
-  perform is((v_result->>'imported')::int, 1, 'importa 1 link novo único');
-  perform is((v_result->>'associated')::int, 2, 'associa duplicata interna e existente');
-  perform is((v_result->>'tagsCreated')::int, 6, 'cria 6 tags até profundidade 5');
+  return next is((v_result->>'imported')::int, 1, 'importa 1 link novo único');
+  return next is((v_result->>'associated')::int, 2, 'associa duplicata interna e existente');
+  return next is((v_result->>'tagsCreated')::int, 6, 'cria 6 tags até profundidade 5');
 
   select id into v_deep_item
   from public.items
   where normalized_url = 'https://deep.example/Path';
-  perform is(
+  return next is(
     (select count(*)::int from public.item_tags where item_id = v_deep_item),
     2,
     'link com duplicata associada recebe as duas tags'
   );
-  perform is(
+  return next is(
     (select status from public.import_sessions where id = v_session),
     'consumed',
     'sessão é consumida atomicamente'
   );
-  perform throws_ok(
+  return next throws_ok(
     format('select public.import_bookmarks_batch(%L, ''[]''::jsonb)', v_session),
     'P0001',
     'import_session_invalid',
@@ -100,7 +100,7 @@ begin
 
   set local role authenticated;
   set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
-  perform throws_ok(
+  return next throws_ok(
     format('select public.import_bookmarks_batch(%L, ''[]''::jsonb)', v_expired),
     'P0001',
     'import_session_invalid',
@@ -108,12 +108,12 @@ begin
   );
 
   set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
-  perform is(
+  return next is(
     (select count(*)::int from public.import_sessions where id = v_private),
     0,
     'usuário B não enxerga sessão de A'
   );
-  perform throws_ok(
+  return next throws_ok(
     format('select public.import_bookmarks_batch(%L, ''[]''::jsonb)', v_private),
     'P0001',
     'import_session_invalid',
@@ -142,9 +142,9 @@ begin
   returning id into v_session;
 
   select public.import_bookmarks_batch(v_session, '[]'::jsonb) into v_result;
-  perform is((v_result->>'imported')::int, 1, 'decisão padrão importa apenas o primeiro link novo');
-  perform is((v_result->>'skipped')::int, 2, 'decisão padrão pula duplicata interna e existente');
-  perform is(
+  return next is((v_result->>'imported')::int, 1, 'decisão padrão importa apenas o primeiro link novo');
+  return next is((v_result->>'skipped')::int, 2, 'decisão padrão pula duplicata interna e existente');
+  return next is(
     (
       select count(*)::int
       from public.item_tags it
@@ -157,6 +157,8 @@ begin
 
   set local role postgres;
 end $$;
+
+select * from pg_temp.test_import_rpc_batch();
 
 create or replace function public.test_force_import_failure()
 returns trigger
@@ -171,7 +173,7 @@ create trigger test_force_import_failure_trg
   before insert on public.item_tags
   for each row execute function public.test_force_import_failure();
 
-do $$
+create function pg_temp.test_import_rpc_atomicity() returns setof text language plpgsql as $$
 declare
   v_session uuid;
   v_before_tags integer;
@@ -209,27 +211,29 @@ begin
       end if;
   end;
 
-  perform is(
+  return next is(
     (select count(*)::int from public.tags where owner_id = '11111111-1111-4111-8111-111111111111'),
     v_before_tags,
     'rollback não deixa tags parciais'
   );
-  perform is(
+  return next is(
     (select count(*)::int from public.items where owner_id = '11111111-1111-4111-8111-111111111111'),
     v_before_items,
     'rollback não deixa itens parciais'
   );
-  perform is(
+  return next is(
     (select status from public.import_sessions where id = v_session),
     'pending',
     'rollback mantém sessão pendente'
   );
-  perform is(
+  return next is(
     (select count(*)::int from public.items where normalized_url = 'https://rollback.example/'),
     0,
     'item do lote com falha não foi gravado'
   );
 end $$;
+
+select * from pg_temp.test_import_rpc_atomicity();
 
 select * from finish();
 rollback;

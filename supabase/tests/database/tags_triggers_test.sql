@@ -6,7 +6,7 @@ values
   ('11111111-1111-4111-8111-111111111111', 'a@example.com'),
   ('22222222-2222-4222-8222-222222222222', 'b@example.com');
 
-do $$
+create function pg_temp.test_tags_triggers() returns setof text language plpgsql as $$
 declare
   v_root uuid;
   v_l1 uuid;
@@ -22,8 +22,8 @@ begin
   set local request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';
 
   insert into public.tags (name) values ('Root') returning id into v_root;
-  perform is(
-    (select depth from public.tags where id = v_root),
+  return next is(
+    (select depth::int from public.tags where id = v_root),
     0,
     'raiz tem profundidade 0'
   );
@@ -34,37 +34,40 @@ begin
   insert into public.tags (name, parent_id) values ('L4', v_l3) returning id into v_l4;
   insert into public.tags (name, parent_id) values ('L5', v_l4) returning id into v_l5;
 
-  perform is(
-    (select depth from public.tags where id = v_l5),
+  return next is(
+    (select depth::int from public.tags where id = v_l5),
     5,
     'profundidade 5 é aceita'
   );
-  perform throws_ok(
+  return next throws_ok(
     $sql$
       insert into public.tags (name, parent_id)
       values ('L6', (select id from public.tags where name = 'L5'))
     $sql$,
     '23514',
+    null,
     'profundidade 6 é rejeitada'
   );
-  perform throws_ok(
+  return next throws_ok(
     $sql$
       update public.tags set parent_id = (select id from public.tags where name = 'L5')
       where name = 'Root'
     $sql$,
     '23514',
+    null,
     'ciclo é rejeitado'
   );
 
   insert into public.tags (name) values ('Outra raiz') returning id into v_alt;
   update public.tags set parent_id = v_alt where id = v_l2;
 
-  perform is(
-    (select depth from public.tags where id = v_l5),
+
+  return next is(
+    (select depth::int from public.tags where id = v_l5),
     4,
     'reparenting recalcula profundidade dos descendentes'
   );
-  perform ok(
+  return next ok(
     (select path <@ (select path from public.tags where id = v_alt) from public.tags where id = v_l5),
     'reparenting recalcula path dos netos'
   );
@@ -75,9 +78,9 @@ begin
   insert into public.item_tags (item_id, tag_id) values (v_item, v_l3), (v_item, v_l4);
   select path into v_l3_path from public.tags where id = v_l3;
 
-  perform is(
+  return next is(
     (
-      select count(distinct item_id)
+      select count(distinct item_id)::int
       from public.item_tags
       where tag_id in (select id from public.tags where path <@ v_l3_path)
     ),
@@ -86,7 +89,7 @@ begin
   );
 
   set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
-  perform throws_ok(
+  return next throws_ok(
     format(
       $sql$
         insert into public.tags (name, parent_id)
@@ -95,9 +98,10 @@ begin
       v_root
     ),
     '42501',
+    null,
     'B não cria filha sob tag de A'
   );
-  perform throws_ok(
+  return next throws_ok(
     format(
       $sql$
         insert into public.item_tags (owner_id, item_id, tag_id)
@@ -111,9 +115,12 @@ begin
       v_l3
     ),
     '42501',
+    null,
     'B não associa item de A à tag de A'
   );
 end $$;
+
+select * from pg_temp.test_tags_triggers();
 
 select * from finish();
 rollback;
