@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { UserMenu } from "@/features/auth/components/UserMenu";
+import type { SignOutState } from "@/features/auth/actions";
 import type { SearchTag } from "@/features/search/schemas";
 
 import { AppSidebarNav } from "./AppSidebarNav";
@@ -17,7 +18,7 @@ type AppShellProps = {
   initialTheme: "light" | "dark";
   tags: SearchTag[];
   tagTreeError?: string | null;
-  signOutAction: () => void | Promise<void>;
+  signOutAction: (previousState: SignOutState) => Promise<SignOutState>;
 };
 
 export function AppShell({

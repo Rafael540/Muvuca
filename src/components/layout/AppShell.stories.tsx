@@ -27,7 +27,7 @@ function Demo() {
       userEmail="rafael@muvuca.app"
       initialTheme="light"
       tags={tags}
-      signOutAction={async () => {}}
+      signOutAction={async () => ({ status: "idle" as const })}
     >
       <div key={pathname} style={{ animation: "page-fade 220ms cubic-bezier(0.2, 0, 0, 1)" }} className="space-y-6">
         <div className="space-y-1">
@@ -88,7 +88,7 @@ const baseArgs = {
   userEmail: "rafael@muvuca.app",
   initialTheme: "light" as const,
   tags,
-  signOutAction: async () => {},
+  signOutAction: async () => ({ status: "idle" as const }),
   children: null,
 };
 

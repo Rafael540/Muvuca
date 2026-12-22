@@ -1,24 +1,24 @@
 # Graph Report - Muvuca  (2026-12-22)
 
 ## Corpus Check
-- 214 files · ~82,925 words
+- 217 files · ~83,965 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .example 1, .lock 1)
 
 ## Summary
-- 1273 nodes · 2473 edges · 90 communities (73 shown, 17 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.88)
+- 1293 nodes · 2518 edges · 96 communities (79 shown, 17 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 65 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fd20a20d`
+- Built from commit: `4622a1f2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - package.json
 - DESIGN.md
-- AppSidebarNav.tsx
+- AppSidebarNav.stories.tsx
 - tags/schemas.ts
 - 2. Casos de uso
 - steps
@@ -42,7 +42,7 @@
 - eslint.config.mjs
 - import/schemas.ts
 - parseBookmarksHtml
-- preview/route.ts
+- SearchCommand.tsx
 - ImportPreviewTree.stories.tsx
 - preview-service.ts
 - Muvuca
@@ -51,14 +51,14 @@
 - logger.ts
 - SearchCommand.tsx
 - 01_ROTEIRO+PROMPTS.md
-- foundations.stories.tsx
+- react
 - LibraryCard.stories.tsx
 - SearchCommand.tsx
-- AppShell.tsx
+- ImportDropzone.stories.tsx
 - Button
 - react
 - TagGalleryHeader.tsx
-- cn
+- AppShell.tsx
 - query.ts
 - createServerSupabaseClient
 - app/layout.tsx
@@ -67,11 +67,11 @@
 - docs/IMPLEMENTATION_PLAN.md
 - dropdown-menu.tsx
 - items/actions.ts
-- MobileMenu.tsx
-- ImportDuplicatesTable.stories.tsx
+- ImportResultSummary.stories.tsx
+- page-params.ts
 - badge.stories.tsx
 - button.stories.tsx
-- ShellSearch.stories.tsx
+- empty-state.stories.tsx
 - TagTreeNavProps
 - smoke-headers.mjs
 - preferences/actions.ts
@@ -82,65 +82,71 @@
 - check-source-secrets.mjs
 - createServerSupabaseClient
 - Preparação para o primeiro deploy
-- login/page.tsx
+- env.test.ts
 - Requisitos funcionais
 - LibraryCardSkeletons.stories.tsx
 - env
 - on
-- AppShellProps
+- tooltip.stories.tsx
 - search.spec.ts
 - search/schemas.ts
 - SearchCommand
-- auth/actions.ts
+- next
 - actions.test.ts
-- skeleton.stories.tsx
+- @storybook/nextjs-vite
+- PromptContentPanel.stories.tsx
+- FilterBar.stories.tsx
+- input.stories.tsx
+- alert.stories.tsx
+- .from
+- label.stories.tsx
 - Props
-- UserMenuProps
+- @axe-core/playwright
 
 ## God Nodes (most connected - your core abstractions)
 1. `SearchCommand()` - 43 edges
 2. `cn()` - 42 edges
-3. `react` - 37 edges
-4. `@storybook/nextjs-vite` - 37 edges
+3. `@storybook/nextjs-vite` - 38 edges
+4. `react` - 38 edges
 5. `next` - 34 edges
 6. `createServerSupabaseClient()` - 31 edges
 7. `logEvent()` - 27 edges
-8. `Button` - 27 edges
-9. `vitest` - 25 edges
+8. `vitest` - 27 edges
+9. `Button` - 27 edges
 10. `getUserOrNull()` - 22 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `Registro de decisão — Prompt 04 (Design System + Storybook)` --references--> `signOutAction()`  [INFERRED]
+  dosc/IMPLEMENTATION_PLAN.md → src/features/auth/actions.ts
 - `OWASP Top 10 (A01–A10)` --references--> `requireUser()`  [INFERRED]
   dosc/ETAPA_6_SEGURANCA.md → src/lib/security/auth-guard.ts
 - `Etapa 1 — Autenticação, Sessão SSR e Proteção de Rotas` --references--> `requireUser()`  [INFERRED]
   dosc/IMPLEMENTATION_PLAN.md → src/lib/security/auth-guard.ts
 - `Revisão de segurança (resumo)` --references--> `safeRedirect()`  [INFERRED]
   docs/IMPLEMENTATION_PLAN.md → src/lib/security/redirect.ts
-- `Registro de decisão — Prompt 04 (Design System + Storybook)` --references--> `signOutAction()`  [INFERRED]
-  dosc/IMPLEMENTATION_PLAN.md → src/features/auth/actions.ts
 - `Escopo aplicado` --references--> `fetchTagOptions()`  [INFERRED]
   docs/IMPLEMENTATION_PLAN.md → src/features/search/query.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (90 total, 17 thin omitted)
+## Communities (96 total, 17 thin omitted)
 
 ### Community 0 - "package.json"
 Cohesion: 0.08
-Nodes (36): devDependencies, @axe-core/playwright@4.14.1, @playwright/test@1.66.0, prettier@3.10.3, prettier-plugin-tailwindcss@0.8.1, @storybook/addon-a11y@11.0.7, @storybook/addon-docs@11.0.7, @storybook/addon-mcp@11.0.7 (+28 more)
+Nodes (36): devDependencies, @playwright/test@1.66.0, prettier@3.10.3, prettier-plugin-tailwindcss@0.8.1, storybook@11.0.7, @storybook/addon-a11y@11.0.7, @storybook/addon-docs@11.0.7, @storybook/addon-mcp@11.0.7 (+28 more)
 
 ### Community 1 - "DESIGN.md"
 Cohesion: 0.22
 Nodes (8): Colors, Components, Do's and Don'ts, Elevation & Depth, Layout, Overview, Shapes, Typography
 
-### Community 2 - "AppSidebarNav.tsx"
-Cohesion: 0.10
-Nodes (18): AppSidebarNavProps, NAV_ITEMS, ComErro, Default, meta, SemTags, Story, TagAtiva (+10 more)
+### Community 2 - "AppSidebarNav.stories.tsx"
+Cohesion: 0.25
+Nodes (7): ComErro, Default, meta, SemTags, Story, TagAtiva, tags
 
 ### Community 3 - "tags/schemas.ts"
-Cohesion: 0.22
-Nodes (9): CreateTagInput, createTagSchema, descriptionSchema, nameSchema, TagColor, tagColorSchema, tagIdSchema, UpdateTagInput (+1 more)
+Cohesion: 0.12
+Nodes (17): colors, meta, spacing, Story, tagPalette, VisaoGeral, CreateTagInput, createTagSchema (+9 more)
 
 ### Community 4 - "2. Casos de uso"
 Cohesion: 0.06
@@ -191,16 +197,16 @@ Cohesion: 0.50
 Nodes (3): Ambiente / bloqueios operacionais, Fechadas (usar como contrato na implementacao), Pendentes (confirmar antes da etapa indicada)
 
 ### Community 18 - "next"
-Cohesion: 0.12
-Nodes (21): nextConfig, next, server-only, ArchivePage(), ArchivePageProps, dynamic, dynamic, FavoritesPage() (+13 more)
+Cohesion: 0.16
+Nodes (17): @supabase/supabase-js, ArchivePage(), ArchivePageProps, dynamic, dynamic, FavoritesPage(), FavoritesPageProps, dynamic (+9 more)
 
 ### Community 19 - "next"
-Cohesion: 0.07
-Nodes (42): Auth e URLs de redirecionamento, CSP e headers em runtime, Etapa 6 — Revisão de segurança, Observabilidade e Sentry, OWASP Top 10 (A01–A10), Resultado executivo, Riscos residuais e bloqueios externos, RLS e privilégios (+34 more)
+Cohesion: 0.06
+Nodes (54): Auth e URLs de redirecionamento, CSP e headers em runtime, Etapa 6 — Revisão de segurança, Observabilidade e Sentry, OWASP Top 10 (A01–A10), Resultado executivo, Riscos residuais e bloqueios externos, RLS e privilégios (+46 more)
 
 ### Community 20 - "ImportStepper.tsx"
 Cohesion: 0.10
-Nodes (24): ImportPage(), ImportResultSummary(), ImportResultSummaryProps, Default, meta, result, Story, Vazio (+16 more)
+Nodes (23): ImportPage(), DuplicateDecision, ImportDuplicatesTable(), ImportDuplicatesTableProps, Default, duplicates, meta, SemDuplicatas (+15 more)
 
 ### Community 21 - "dependencies"
 Cohesion: 0.14
@@ -219,30 +225,24 @@ Cohesion: 0.33
 Nodes (5): eslintConfig, eslint@9.39.4, eslint-config-next@16.5.1, eslint, eslint-config-next
 
 ### Community 26 - "import/schemas.ts"
-Cohesion: 0.15
-Nodes (14): ConfirmImportPayload, confirmImportSchema, DuplicateDecision, duplicateDecisionSchema, importFileRequestSchema, importFolderSchema, importLinkSchema, ImportRejectedReason (+6 more)
+Cohesion: 0.09
+Nodes (26): Capture, Frame, ImportParseErrorCode, NAMED_ENTITIES, ParsedBookmarks, ParsedTag, STRUCTURAL_TAGS, ConfirmImportPayload (+18 more)
 
 ### Community 27 - "parseBookmarksHtml"
-Cohesion: 0.09
-Nodes (30): Capture, cleanText(), decodeHtmlEntities(), Frame, ImportParseError, ImportParseErrorCode, NAMED_ENTITIES, parseBookmarksHtml() (+22 more)
+Cohesion: 0.14
+Nodes (18): cleanText(), decodeHtmlEntities(), ImportParseError, parseBookmarksHtml(), appendCaptureText(), countNode(), currentFolder(), finalizeCapture() (+10 more)
 
-### Community 28 - "preview/route.ts"
-Cohesion: 0.12
-Nodes (24): dynamic, errorResponse(), POST(), confirmFixture, {
-  createImportPreviewMock,
-  confirmImportBatchMock,
-  consumeRateLimitMock,
-  logEventMock,
-  getUserMock,
-}, previewFixture, dynamic, errorResponse() (+16 more)
+### Community 28 - "SearchCommand.tsx"
+Cohesion: 0.29
+Nodes (9): FilterBar(), buildStatusMessage(), SearchCommandProps, SearchStatus, SearchKind, buildTagTree(), createsCycle(), flattenTagTree() (+1 more)
 
 ### Community 29 - "ImportPreviewTree.stories.tsx"
 Cohesion: 0.19
 Nodes (12): ImportPreviewTree(), renderFolder(), renderLinks(), ImportPreviewTreeProps, Default, folders, links, meta (+4 more)
 
 ### Community 30 - "preview-service.ts"
-Cohesion: 0.15
-Nodes (18): @supabase/supabase-js, confirmImportBatch(), mapRpcError(), rpcErrorCodeSchema, buildDuplicateEntries(), chunkUrlsForQuery(), createImportPreview(), existingItemSchema (+10 more)
+Cohesion: 0.13
+Nodes (19): confirmImportBatch(), mapRpcError(), rpcErrorCodeSchema, buildDuplicateEntries(), chunkUrlsForQuery(), createImportPreview(), existingItemSchema, findExistingItems() (+11 more)
 
 ### Community 31 - "Muvuca"
 Cohesion: 0.22
@@ -257,20 +257,20 @@ Cohesion: 0.25
 Nodes (8): Banco e migrations, Checklist de pull request, Dependências e CI, Fonte de verdade, Instruções para Claude Code / Codex — Muvuca, Padrões de código, Segurança: regras inegociáveis, UI e acessibilidade
 
 ### Community 34 - "logger.ts"
-Cohesion: 0.19
-Nodes (11): handleLoadMore(), SearchActionResult, searchLibraryAction(), decodeCursor(), ALLOWED_FIELDS, AllowedField, isSensitiveKey(), LogPayload (+3 more)
+Cohesion: 0.31
+Nodes (7): ALLOWED_FIELDS, AllowedField, isSensitiveKey(), LogPayload, redactLogPayload(), sanitizeValue(), SENSITIVE_FIELD_NAMES
 
 ### Community 35 - "SearchCommand.tsx"
-Cohesion: 0.13
-Nodes (14): buildStatusMessage(), SearchCommandProps, SearchStatus, SORT_OPTIONS, SortSelect(), SortSelectProps, Atualizados, Default (+6 more)
+Cohesion: 0.18
+Nodes (9): SORT_OPTIONS, SortSelect(), SortSelectProps, Atualizados, Default, Desabilitado, meta, Story (+1 more)
 
 ### Community 37 - "01_ROTEIRO+PROMPTS.md"
 Cohesion: 0.06
 Nodes (33): 00 — Preparação, 01 — Fundação, 02 — Banco de dados, 03 — Autenticação e segurança, 04 — Fundação visual, 05 — Tags, 06 — Items, 07 — Galeria e navegação (+25 more)
 
-### Community 38 - "foundations.stories.tsx"
-Cohesion: 0.07
-Nodes (27): @storybook/nextjs-vite, ComDica, ComErro, Default, meta, Story, colors, Foundations() (+19 more)
+### Community 38 - "react"
+Cohesion: 0.11
+Nodes (17): react, FieldErrors, ItemEditorDialog(), Props, ComDica, ComErro, Default, meta (+9 more)
 
 ### Community 39 - "LibraryCard.stories.tsx"
 Cohesion: 0.16
@@ -278,91 +278,91 @@ Nodes (11): fallbackLabel(), LibraryCard(), LibraryCardProps, baseItem, Favorito
 
 ### Community 40 - "SearchCommand.tsx"
 Cohesion: 0.20
-Nodes (16): FilterBar(), SearchKind, buildTagTree(), compareNames(), countTagDescendants(), createsCycle(), flattenTagTree(), walk() (+8 more)
+Nodes (13): AppSidebarNavProps, NAV_ITEMS, SearchTag, compareNames(), countTagDescendants(), getTagChildren(), LibraryParamUpdate, mergeLibraryParams() (+5 more)
 
-### Community 41 - "AppShell.tsx"
-Cohesion: 0.30
-Nodes (8): lucide-react, AppShell(), AppSidebarNav(), PageTransition(), Theme, ThemeToggle(), toggleTheme(), UserMenu()
+### Community 41 - "ImportDropzone.stories.tsx"
+Cohesion: 0.22
+Nodes (6): ImportDropzone(), ImportDropzoneProps, Default, meta, Ocupado, Story
 
 ### Community 42 - "Button"
-Cohesion: 0.09
-Nodes (23): class-variance-authority, PrivateAppError(), AppError(), PromptContentPanel(), PromptContentPanelProps, Alert(), AlertProps, alertVariants (+15 more)
+Cohesion: 0.15
+Nodes (14): class-variance-authority, PrivateAppError(), AppError(), PromptContentPanel(), PromptContentPanelProps, Alert(), AlertProps, alertVariants (+6 more)
 
 ### Community 43 - "react"
-Cohesion: 0.10
-Nodes (25): react, Container(), ContainerProps, Default, meta, Story, Field(), FieldProps (+17 more)
+Cohesion: 0.14
+Nodes (18): Badge(), BadgeProps, badgeVariants, Container(), ContainerProps, Field(), FieldProps, Label() (+10 more)
 
 ### Community 44 - "TagGalleryHeader.tsx"
-Cohesion: 0.23
-Nodes (16): BASE_LABELS, TagBreadcrumbs(), TagBreadcrumbsProps, SECTION_COPY, TagGalleryHeader(), TagGalleryHeaderProps, TagTreeNav(), renderNode() (+8 more)
+Cohesion: 0.21
+Nodes (18): lucide-react, BASE_LABELS, TagBreadcrumbs(), TagBreadcrumbsProps, SECTION_COPY, TagGalleryHeader(), TagGalleryHeaderProps, TagTreeNav() (+10 more)
 
-### Community 45 - "cn"
-Cohesion: 0.17
-Nodes (18): baseArgs, Dark, Default, Demo(), meta, SECTION_COPY, Story, tags (+10 more)
+### Community 45 - "AppShell.tsx"
+Cohesion: 0.06
+Nodes (44): AppShell(), AppShellProps, baseArgs, Dark, Default, Demo(), meta, SECTION_COPY (+36 more)
 
 ### Community 46 - "query.ts"
-Cohesion: 0.19
-Nodes (12): buildSearchRpcArgs(), cursorBaseSchema, CursorPayload, cursorPayloadSchema, encodeCursor(), RpcRow, rpcRowSchema, runSearchQuery() (+4 more)
+Cohesion: 0.17
+Nodes (13): buildSearchRpcArgs(), cursorBaseSchema, CursorPayload, cursorPayloadSchema, encodeCursor(), RpcRow, rpcRowSchema, runSearchQuery() (+5 more)
 
 ### Community 47 - "createServerSupabaseClient"
-Cohesion: 0.15
-Nodes (13): collectDescendantIds(), COLOR_DOT, EMPTY_FORM, Props, sortTree(), walk(), TagManagerDialog(), TagManagerDialogInner() (+5 more)
+Cohesion: 0.24
+Nodes (9): collectDescendantIds(), sortTree(), walk(), TagManagerDialog(), TagManagerDialogInner(), load(), remove(), reset() (+1 more)
 
 ### Community 48 - "app/layout.tsx"
 Cohesion: 0.20
 Nodes (6): geistMono, geistSans, metadata, geistMono, geistSans, preview
 
 ### Community 49 - "dialog.tsx"
-Cohesion: 0.15
-Nodes (24): FieldErrors, ItemEditorDialog(), ItemEditorDialogInner(), handleResult(), submit(), readFieldErrors(), Dialog(), DialogClose() (+16 more)
+Cohesion: 0.14
+Nodes (25): ItemEditorDialogInner(), handleResult(), submit(), readFieldErrors(), COLOR_DOT, EMPTY_FORM, Dialog(), DialogClose() (+17 more)
 
 ### Community 50 - "ItemEditorDialog.stories.tsx"
-Cohesion: 0.05
-Nodes (33): storybook@11.0.7, storybook, ImportDropzone(), ImportDropzoneProps, Default, meta, Ocupado, Story (+25 more)
+Cohesion: 0.14
+Nodes (13): AssociarTags, CriarLink, CriarPrompt, CriarPromptLongo, EditarLink, EditarPrompt, ErroValidacao, Fechado (+5 more)
 
 ### Community 51 - "docs/IMPLEMENTATION_PLAN.md"
 Cohesion: 0.08
 Nodes (23): Decisões técnicas registradas, Decisões técnicas registradas, Decisões técnicas registradas, Decisões técnicas registradas, Decisões técnicas registradas, Escopo aplicado, Escopo aplicado, Escopo aplicado (+15 more)
 
 ### Community 52 - "dropdown-menu.tsx"
-Cohesion: 0.22
-Nodes (11): Ctx, DropdownMenu(), DropdownMenuContent(), DropdownMenuContextValue, DropdownMenuItem(), DropdownMenuTrigger(), Default, MenuDemo() (+3 more)
+Cohesion: 0.20
+Nodes (12): react-dom, Ctx, DropdownMenu(), DropdownMenuContent(), DropdownMenuContextValue, DropdownMenuItem(), DropdownMenuTrigger(), Default (+4 more)
 
 ### Community 53 - "items/actions.ts"
 Cohesion: 0.15
-Nodes (11): CreateItemInput, createItemSchema, createLinkSchema, createPromptSchema, itemIdSchema, ItemKind, itemKindSchema, UpdateItemInput (+3 more)
+Nodes (15): zod, GetItemResult, ItemActionResult, CreateItemInput, createItemSchema, createLinkSchema, createPromptSchema, itemIdSchema (+7 more)
 
-### Community 54 - "MobileMenu.tsx"
-Cohesion: 0.22
-Nodes (6): MobileMenu(), MobileMenuProps, Default, meta, Story, tags
+### Community 54 - "ImportResultSummary.stories.tsx"
+Cohesion: 0.24
+Nodes (8): ImportResultSummary(), ImportResultSummaryProps, Default, meta, result, Story, Vazio, ImportResult
 
-### Community 55 - "ImportDuplicatesTable.stories.tsx"
-Cohesion: 0.20
-Nodes (9): DuplicateDecision, ImportDuplicatesTable(), ImportDuplicatesTableProps, Default, duplicates, meta, SemDuplicatas, Story (+1 more)
+### Community 55 - "page-params.ts"
+Cohesion: 0.31
+Nodes (8): isValidTagId(), LibrarySearchParams, parseBool(), parseLibrarySearchParams(), RawSearchParams, readString(), sanitizeSearchTerm(), searchSortSchema
 
 ### Community 56 - "badge.stories.tsx"
-Cohesion: 0.20
-Nodes (10): Badge(), BadgeProps, badgeVariants, Accent, Danger, Default, Lista, meta (+2 more)
+Cohesion: 0.25
+Nodes (7): Accent, Danger, Default, Lista, meta, Outline, Story
 
 ### Community 57 - "button.stories.tsx"
 Cohesion: 0.18
 Nodes (10): ComIcone, Destructive, Disabled, Ghost, meta, Outline, Primary, Secondary (+2 more)
 
-### Community 58 - "ShellSearch.stories.tsx"
-Cohesion: 0.29
-Nodes (6): ShellSearch(), ShellSearchProps, Default, meta, Story, Vazio
+### Community 58 - "empty-state.stories.tsx"
+Cohesion: 0.25
+Nodes (6): Default, meta, SemAcao, Story, EmptyState(), EmptyStateProps
 
 ### Community 60 - "smoke-headers.mjs"
 Cohesion: 0.36
 Nodes (7): assertHeader(), findStaticAsset(), main(), nonceFrom(), PORT, sleep(), waitForServer()
 
 ### Community 61 - "preferences/actions.ts"
-Cohesion: 0.39
-Nodes (5): SetThemeResult, ResolvedTheme, resolvedThemeSchema, ThemePreference, themePreferenceSchema
+Cohesion: 0.23
+Nodes (10): server-only, AppLayout(), SetThemeResult, mocks, getThemePreference(), ResolvedTheme, resolvedThemeSchema, resolveThemePreference() (+2 more)
 
 ### Community 62 - "ThemeToggle.stories.tsx"
-Cohesion: 0.40
-Nodes (4): Dark, Light, meta, Story
+Cohesion: 0.25
+Nodes (9): Dark, FalhaAoSalvar, Light, meta, Story, Theme, ThemeToggle(), toggleTheme() (+1 more)
 
 ### Community 64 - "spinner.stories.tsx"
 Cohesion: 0.29
@@ -377,16 +377,16 @@ Cohesion: 0.29
 Nodes (6): ignoredDirectories, nonEmptySecretAssignments, offenders, root, textExtensions, walk()
 
 ### Community 67 - "createServerSupabaseClient"
-Cohesion: 0.24
-Nodes (25): Escopo aplicado, Matriz de Mapeamento: Casos de Uso -> Componentes Técnicos, signInAction(), signOutAction(), createItemAction(), deleteItemAction(), GetItemResult, ItemActionResult (+17 more)
+Cohesion: 0.21
+Nodes (25): Escopo aplicado, Matriz de Mapeamento: Casos de Uso -> Componentes Técnicos, signInAction(), signOutAction(), mocks, createItemAction(), deleteItemAction(), mapWriteError() (+17 more)
 
 ### Community 68 - "Preparação para o primeiro deploy"
 Cohesion: 0.33
 Nodes (5): Auditoria local concluída, Diferenças e pendências de ambiente, Preparação para o primeiro deploy, Sequência necessária antes do lançamento, Status
 
-### Community 69 - "login/page.tsx"
-Cohesion: 0.67
-Nodes (3): LoginPage(), LoginPageProps, LoginForm()
+### Community 69 - "env.test.ts"
+Cohesion: 0.25
+Nodes (6): getServerEnv(), ServerEnv, serverSchema, originalEnv, PUBLIC_KEYS, SERVER_KEYS
 
 ### Community 70 - "Requisitos funcionais"
 Cohesion: 0.40
@@ -404,25 +404,49 @@ Nodes (4): NEXT_PUBLIC_SITE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBL
 Cohesion: 0.50
 Nodes (4): on, pull_request, push, branches
 
+### Community 74 - "tooltip.stories.tsx"
+Cohesion: 0.32
+Nodes (6): Default, meta, Story, TooltipDemo(), Tooltip(), TooltipProps
+
 ### Community 82 - "search/schemas.ts"
-Cohesion: 0.13
-Nodes (21): isValidTagId(), LibrarySearchParams, parseBool(), parseLibrarySearchParams(), RawSearchParams, readString(), KNOWN_PARAM_KEYS, MAX_SEARCH_QUERY_LENGTH (+13 more)
+Cohesion: 0.18
+Nodes (14): KNOWN_PARAM_KEYS, MAX_SEARCH_QUERY_LENGTH, ParamSource, parseOptionalBoolean(), parseOptionalInteger(), parseSearchFilters(), readParam(), readRawParams() (+6 more)
 
 ### Community 83 - "SearchCommand"
-Cohesion: 0.24
-Nodes (15): SearchCommand(), clearFilters(), emptyStateContent(), focusCard(), handleInputKeyDown(), handleListKeyDown(), loadPromptContent(), navigateTag() (+7 more)
+Cohesion: 0.22
+Nodes (16): SearchCommand(), clearFilters(), emptyStateContent(), focusCard(), handleInputKeyDown(), handleListKeyDown(), handleLoadMore(), loadPromptContent() (+8 more)
 
-### Community 84 - "auth/actions.ts"
-Cohesion: 0.38
-Nodes (4): zod@4.6.7, zod, SignInInput, signInSchema
+### Community 84 - "next"
+Cohesion: 0.17
+Nodes (13): nextConfig, next, @supabase/ssr, SignInInput, signInSchema, getPublicEnv(), PublicEnv, publicSchema (+5 more)
 
 ### Community 85 - "actions.test.ts"
 Cohesion: 0.36
 Nodes (8): ItemRow, ItemTagRow, makeClient(), mocks, normalizeUrl(), ownedTags(), tagsFor(), uniqueTagIds()
 
-### Community 87 - "skeleton.stories.tsx"
+### Community 87 - "@storybook/nextjs-vite"
+Cohesion: 0.18
+Nodes (8): @storybook/nextjs-vite, Default, meta, Story, CardLoading, meta, Story, config
+
+### Community 88 - "PromptContentPanel.stories.tsx"
+Cohesion: 0.29
+Nodes (6): Carregando, Completo, FalhaAoCarregar, meta, PromptLongo, Story
+
+### Community 89 - "FilterBar.stories.tsx"
+Cohesion: 0.29
+Nodes (6): ComTagSelecionada, Default, Desabilitado, meta, Story, tags
+
+### Community 90 - "input.stories.tsx"
+Cohesion: 0.29
+Nodes (6): ComErro, ComLabelEDica, Default, Disabled, meta, Story
+
+### Community 91 - "alert.stories.tsx"
 Cohesion: 0.33
-Nodes (5): Skeleton(), SkeletonProps, CardLoading, meta, Story
+Nodes (5): Default, Error, meta, Story, Success
+
+### Community 93 - "label.stories.tsx"
+Cohesion: 0.40
+Nodes (4): ComCampo, Default, meta, Story
 
 ## Knowledge Gaps
 - **17 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
@@ -430,16 +454,16 @@ Nodes (5): Skeleton(), SkeletonProps, CardLoading, meta, Story
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@storybook/nextjs-vite` connect `foundations.stories.tsx` to `package.json`, `AppSidebarNav.tsx`, `ImportStepper.tsx`, `ImportPreviewTree.stories.tsx`, `SearchCommand.tsx`, `LibraryCard.stories.tsx`, `Button`, `react`, `cn`, `app/layout.tsx`, `dialog.tsx`, `ItemEditorDialog.stories.tsx`, `dropdown-menu.tsx`, `MobileMenu.tsx`, `ImportDuplicatesTable.stories.tsx`, `badge.stories.tsx`, `button.stories.tsx`, `ShellSearch.stories.tsx`, `ThemeToggle.stories.tsx`, `spinner.stories.tsx`, `LibraryCardSkeletons.stories.tsx`, `skeleton.stories.tsx`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+- **Why does `@storybook/nextjs-vite` connect `@storybook/nextjs-vite` to `package.json`, `AppSidebarNav.stories.tsx`, `tags/schemas.ts`, `ImportStepper.tsx`, `ImportPreviewTree.stories.tsx`, `SearchCommand.tsx`, `react`, `LibraryCard.stories.tsx`, `ImportDropzone.stories.tsx`, `react`, `AppShell.tsx`, `app/layout.tsx`, `dialog.tsx`, `ItemEditorDialog.stories.tsx`, `dropdown-menu.tsx`, `ImportResultSummary.stories.tsx`, `badge.stories.tsx`, `button.stories.tsx`, `empty-state.stories.tsx`, `ThemeToggle.stories.tsx`, `spinner.stories.tsx`, `LibraryCardSkeletons.stories.tsx`, `tooltip.stories.tsx`, `PromptContentPanel.stories.tsx`, `FilterBar.stories.tsx`, `input.stories.tsx`, `alert.stories.tsx`, `label.stories.tsx`?**
+  _High betweenness centrality (0.121) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.07507507507507508 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `react` to `package.json`, `AppSidebarNav.tsx`, `next`, `ImportStepper.tsx`, `dependencies`, `SearchCommand.tsx`, `SearchCommand.tsx`, `AppShell.tsx`, `Button`, `TagGalleryHeader.tsx`, `cn`, `createServerSupabaseClient`, `dialog.tsx`, `ItemEditorDialog.stories.tsx`, `dropdown-menu.tsx`, `MobileMenu.tsx`, `badge.stories.tsx`, `ShellSearch.stories.tsx`, `skeleton.stories.tsx`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
-- **Should `AppSidebarNav.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
-- **Why does `next` connect `next` to `package.json`, `AppSidebarNav.tsx`, `SearchCommand.tsx`, `createServerSupabaseClient`, `login/page.tsx`, `AppShell.tsx`, `Button`, `TagGalleryHeader.tsx`, `app/layout.tsx`, `next`, `auth/actions.ts`, `dependencies`, `ShellSearch.stories.tsx`, `preview/route.ts`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `package.json`, `AppSidebarNav.stories.tsx`, `SearchCommand.tsx`, `SearchCommand.tsx`, `ImportDropzone.stories.tsx`, `Button`, `react`, `TagGalleryHeader.tsx`, `AppShell.tsx`, `tooltip.stories.tsx`, `dialog.tsx`, `next`, `ImportStepper.tsx`, `dependencies`, `dropdown-menu.tsx`, `SearchCommand.tsx`, `ThemeToggle.stories.tsx`?**
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+- **Should `tags/schemas.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.12105263157894737 - nodes in this community are weakly interconnected._
+- **Why does `vitest` connect `next` to `package.json`, `logger.ts`, `createServerSupabaseClient`, `tags/schemas.ts`, `env.test.ts`, `SearchCommand.tsx`, `ETAPA_6_RELEASE_CHECKLIST.md`, `query.ts`, `search/schemas.ts`, `next`, `next`, `actions.test.ts`, `items/actions.ts`, `page-params.ts`, `import/schemas.ts`, `parseBookmarksHtml`, `preferences/actions.ts`, `preview-service.ts`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `2. Casos de uso` be split into smaller, more focused modules?**
   _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._
 - **Should `Parte 1 — Análise Crítica da Arquitetura e Documentação` be split into smaller, more focused modules?**

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { AppShell } from "@/components/layout/AppShell";
 import { signOutAction } from "@/features/auth/actions";
 import { getThemePreference } from "@/features/preferences/queries";
+import { resolveThemePreference } from "@/features/preferences/schemas";
 import { getTagTree } from "@/features/tags/tree-query";
 import { requireUser } from "@/lib/security/auth-guard";
 
@@ -13,12 +14,7 @@ export default async function AppLayout({
   const cookieStore = await cookies();
   const cookieTheme = cookieStore.get("muvuca_theme")?.value;
   const storedTheme = await getThemePreference();
-  const initialTheme =
-    storedTheme === "dark" || storedTheme === "light"
-      ? storedTheme
-      : cookieTheme === "dark"
-        ? "dark"
-        : "light";
+  const initialTheme = resolveThemePreference(storedTheme, cookieTheme ?? null);
 
   const tree = await getTagTree();
 

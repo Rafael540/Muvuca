@@ -55,7 +55,15 @@ export async function signInAction(
   };
 }
 
-export async function signOutAction(): Promise<void> {
+export type SignOutState = {
+  status: "idle" | "error";
+  message?: string;
+};
+
+export async function signOutAction(
+  _previousState: SignOutState,
+): Promise<SignOutState> {
+  void _previousState;
   const supabase = await createServerSupabaseClient();
   const { error } = await supabase.auth.signOut();
   logEvent({
@@ -63,5 +71,11 @@ export async function signOutAction(): Promise<void> {
     outcome: error ? "error" : "success",
     errorCode: error?.code,
   });
+  if (error) {
+    return {
+      status: "error",
+      message: "Não foi possível encerrar a sessão. Tente novamente.",
+    };
+  }
   redirect("/login");
 }

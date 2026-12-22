@@ -1,7 +1,10 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import { Geist, Geist_Mono } from "next/font/google";
+import { sb } from "storybook/test";
 
 import "../src/app/globals.css";
+
+sb.mock(import("../src/features/preferences/actions.ts"), { spy: true });
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
