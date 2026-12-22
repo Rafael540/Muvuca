@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 
 import { ItemEditorDialog } from "@/components/items/ItemEditorDialog";
+import { PromptContentPanel } from "@/components/items/PromptContentPanel";
 import { LibraryCard } from "@/components/library/LibraryCard";
 import { LibraryCardSkeletons } from "@/components/library/LibraryCardSkeletons";
 import { TagGalleryHeader } from "@/components/tags/TagGalleryHeader";
@@ -125,7 +126,7 @@ export function SearchCommand({
   const [selectedItem, setSelectedItem] = useState<SearchItem | null>(null);
   const [selectedPromptContent, setSelectedPromptContent] = useState<string | null>(null);
   const [promptLoading, setPromptLoading] = useState(false);
-  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [promptLoadError, setPromptLoadError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -273,22 +274,33 @@ export function SearchCommand({
     setSelectedItem(item);
     setActiveIndex(index);
     setActionError(null);
-    setCopiedPrompt(false);
     setSelectedPromptContent(null);
+    setPromptLoadError(false);
 
     if (item.kind === "prompt") {
-      setPromptLoading(true);
-      void getItemAction({ id: item.id }).then((result) => {
-        if (selectedItemIdRef.current !== item.id) return;
-        setPromptLoading(false);
-        if (result.status === "success") {
-          setSelectedPromptContent(result.item.prompt_content ?? item.prompt_preview);
-        } else {
-          setSelectedPromptContent(item.prompt_preview);
-        }
-      });
+      void loadPromptContent(item);
     } else {
       setPromptLoading(false);
+    }
+  }
+
+  async function loadPromptContent(item: SearchItem) {
+    selectedItemIdRef.current = item.id;
+    setPromptLoading(true);
+    setPromptLoadError(false);
+    setSelectedPromptContent(null);
+    try {
+      const result = await getItemAction({ id: item.id });
+      if (selectedItemIdRef.current !== item.id) return;
+      if (result.status !== "success" || result.item.prompt_content === null) {
+        setPromptLoadError(true);
+        return;
+      }
+      setSelectedPromptContent(result.item.prompt_content);
+    } catch {
+      if (selectedItemIdRef.current === item.id) setPromptLoadError(true);
+    } finally {
+      if (selectedItemIdRef.current === item.id) setPromptLoading(false);
     }
   }
 
@@ -803,44 +815,17 @@ export function SearchCommand({
           ) : null}
 
           {selectedItem.kind === "prompt" ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-[var(--muted)]">Conteúdo do prompt</p>
-                <button
-                  type="button"
-                  className="rounded-[var(--radius-md)] border border-[var(--border)] px-3 py-1.5 text-xs font-medium"
-                  onClick={async () => {
-                    try {
-                      const text = selectedPromptContent ?? selectedItem.prompt_preview;
-                      await navigator.clipboard.writeText(text);
-                      setActionError(null);
-                      setCopiedPrompt(true);
-                    } catch {
-                      setActionError("Não foi possível copiar o prompt.");
-                      setCopiedPrompt(false);
-                    }
-                  }}
-                >
-                  Copiar prompt
-                </button>
-              </div>
-              <pre
-                aria-label="Conteúdo do prompt"
-                className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--background)] p-3 font-mono text-sm"
-              >
-                {selectedPromptContent ?? selectedItem.prompt_preview}
-              </pre>
-              {promptLoading ? (
-                <p role="status" className="type-meta text-[var(--muted)]">
-                  Carregando conteúdo completo...
-                </p>
-              ) : null}
-              {copiedPrompt ? (
-                <p role="status" className="type-meta text-[var(--link)]">
-                  Prompt copiado.
-                </p>
-              ) : null}
-            </div>
+            <PromptContentPanel
+              key={selectedItem.id}
+              content={selectedPromptContent}
+              loading={promptLoading}
+              error={promptLoadError}
+              onRetry={() => void loadPromptContent(selectedItem)}
+              onCopy={async (content) => {
+                await navigator.clipboard.writeText(content);
+                setActionError(null);
+              }}
+            />
           ) : null}
 
           <div className="space-y-1">

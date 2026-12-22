@@ -39,6 +39,18 @@ describe("item schemas", () => {
     }
   });
 
+  it("preserves multiline prompt text and markup as plain content", () => {
+    const content = "Contexto:\nUse este exemplo <img src=x onerror=alert(1)> como texto.\nResponda em português.";
+    const parsed = createItemSchema.parse({
+      kind: "prompt",
+      title: "Seguro",
+      promptContent: content,
+    });
+
+    expect(parsed.kind).toBe("prompt");
+    if (parsed.kind === "prompt") expect(parsed.promptContent).toBe(content);
+  });
+
   it("normalizes empty description to null", () => {
     const parsed = createItemSchema.parse({
       kind: "link",

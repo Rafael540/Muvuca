@@ -109,6 +109,18 @@ export const EditarPrompt: Story = {
   },
 };
 
+export const CriarPromptLongo: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Prompt" }));
+    const promptField = canvas.getByLabelText(/^Conteúdo do prompt/);
+    const longPrompt = `${"Contexto importante.\n".repeat(400)}Instrução final.`;
+    await userEvent.click(promptField);
+    await userEvent.paste(longPrompt);
+    await expect(promptField).toHaveValue(longPrompt);
+    await expect(canvas.getByText(`${longPrompt.length.toLocaleString("pt-BR")} / 50.000 caracteres`)).toBeInTheDocument();
+  },
+};
+
 export const ErroValidacao: Story = {
   play: async () => {
     const body = within(document.body);

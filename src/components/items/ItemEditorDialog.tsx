@@ -198,14 +198,16 @@ function ItemEditorDialogInner({
               label="Conteúdo do prompt"
               htmlFor="item-prompt"
               required
+              hint={`${promptContent.length.toLocaleString("pt-BR")} / 50.000 caracteres`}
               error={fieldErrors.promptContent}
             >
               <Textarea
                 id="item-prompt"
                 required
                 maxLength={50000}
-                rows={8}
-                className="font-mono"
+                rows={12}
+                aria-label="Conteúdo do prompt"
+                className="min-h-64 resize-y font-mono"
                 value={promptContent}
                 onChange={(e) => setPromptContent(e.target.value)}
               />
