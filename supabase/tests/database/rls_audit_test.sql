@@ -15,13 +15,14 @@ select is(
         'tags',
         'item_tags',
         'import_sessions',
-        'rate_limit_events'
+        'rate_limit_events',
+        'user_preferences'
       )
       and c.relrowsecurity
       and c.relforcerowsecurity
   ),
-  5,
-  'items, tags, item_tags, import_sessions e rate_limit_events têm FORCE RLS'
+  6,
+  'todas as tabelas privadas, incluindo user_preferences, têm FORCE RLS'
 );
 
 select is(
@@ -30,7 +31,7 @@ select is(
     from pg_tables
     where schemaname = 'public'
   ),
-  5,
+  6,
   'nenhuma tabela pública inesperada fora do conjunto auditado'
 );
 
